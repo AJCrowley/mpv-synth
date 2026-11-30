@@ -306,6 +306,7 @@ Thanks for using mpv-synth!
         Version = [version]"2.0.0"
         Script = {
             Upgrade-mpv-Files-200
+			Start-Process "https://github.com/AJCrowley/mpv-synth/releases/latest"
             Final-Message @"
 Upgrade complete.
 
