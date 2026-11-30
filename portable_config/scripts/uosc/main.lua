@@ -31,7 +31,7 @@ defaults = {
 	timeline_mbtn_right = '',
 
 	controls =
-	'menu,gap,<video,audio>subtitles,<has_many_audio>audio,<has_many_video>video,<has_many_edition>editions,<stream>stream-quality,gap,space,<video,audio>speed,space,shuffle,loop-playlist,loop-file,gap,prev,items,next,gap,fullscreen',
+	'play-pause,menu,gap,subtitles,<has_many_audio>audio,<has_many_video>video,<has_many_edition>editions,<stream>stream-quality,gap,space,space,shuffle,loop-playlist,loop-file,gap,prev,items,next,gap,fullscreen',
 	controls_size = 32,
 	controls_margin = 8,
 	controls_spacing = 2,
@@ -85,7 +85,7 @@ defaults = {
 	autohide = false,
 	buffered_time_threshold = 60,
 	pause_indicator = 'flash',
-	stream_quality_options = '4320,2160,1440,1080,720,480,360,240,144',
+	stream_quality_options = '4320,2160,1440,1080,720,480,360,240',
 	video_types =
 	'3g2,3gp,asf,avi,f4v,flv,h264,h265,m2ts,m4v,mkv,mov,mp4,mp4v,mpeg,mpg,ogm,ogv,rm,rmvb,ts,vob,webm,wmv,y4m',
 	audio_types =

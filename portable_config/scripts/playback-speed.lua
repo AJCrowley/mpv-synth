@@ -6,11 +6,11 @@ local options = require 'mp.options'
 
 -- Default configuration
 local opts = {
-    speeds = "0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3"
+    speeds = "0.25,0.5,0.75,1,1.25,1.5,2,2.5,3"
 }
 
--- Load script-opts/speed.conf
-options.read_options(opts, "speed")
+-- Load script-opts/playback-speed.conf
+options.read_options(opts, "playback-speed")
 
 local speeds = {}
 local EPSILON = 0.000001
@@ -47,7 +47,7 @@ speeds = parse_speeds(opts.speeds)
 
 -- Fall back to defaults if configuration is invalid
 if not speeds then
-    speeds = parse_speeds("0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3")
+    speeds = parse_speeds("0.25,0.5,0.75,1,1.25,1.5,2,2.5,3")
 end
 
 -- Change playback speed to the next available anchor

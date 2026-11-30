@@ -1,198 +1,350 @@
-# mpv-synth
-### A media player for Windows built for how people actually watch things
+<p align="center">
+  <img src="docs/images/app-icon.png" alt="mpv-synth" width="120">
+</p>
 
-Official website: https://mpvsynth.app
+<h1 align="center">mpv-synth</h1>
+<p align="center"><b>A media player for Windows built for how people actually watch things.</b></p>
+<p align="center">
+  <a href="https://mpvsynth.app">Website</a> ·
+  <a href="https://github.com/AJCrowley/mpv-synth/releases/latest">Download</a> ·
+  <a href="manual.pdf">User manual (PDF)</a> ·
+  <a href="https://github.com/AJCrowley/mpv-synth/issues">Report a problem</a>
+</p>
 
-mpv-synth is a Windows media player built on mpv, with frame interpolation, automatic HDR colour management (no more green and purple DolbyVision files), a filmstrip timeline, OpenSubtitles integration, and one-click browser streaming. Free and open source.
+![mpv-synth playing a video with the filmstrip timeline, chapters and a hover preview](https://mpvsynth.app/screenshot.png)
 
-![mpv-synth](screenshot-opensubs.png)
+mpv-synth is a Windows media player built on [mpv](https://github.com/mpv-player/mpv), with frame interpolation, automatic HDR colour management, a filmstrip timeline, OpenSubtitles integration and one-click browser streaming. A small companion app installs it, keeps it up to date and lets you change every setting without ever opening a text file. No more media players built out of Windows 2000 forms components.
+No more green and purple HDR DolbyVision content. Nothing ugly, everything built towards optimising your viewing experience.
+
+It is free, with no premium tier, no ads and no feature gates.
 
 ---
 
-## The problem
+## Contents
 
-Windows has never had a great media player. The third-party ecosystem hasn't kept pace with how people watch things now. The most popular options work, but they feel like they were designed decades ago, because they were.
+- [Why mpv-synth](#why-mpv-synth)
+- [Features](#features)
+- [Quick start](#quick-start)
+- [The mpv-synth app](#the-mpv-synth-app)
+- [Using the player](#using-the-player)
+- [Configuration files](#configuration-files)
+- [Updating, backups and moving to a new PC](#updating-backups-and-moving-to-a-new-pc)
+- [Script-based install](#script-based-install)
+- [Browser extensions](#browser-extensions)
+- [Troubleshooting](#troubleshooting)
+- [Uninstalling](#uninstalling)
+- [Acknowledgements](#acknowledgements)
+- [Support](#support)
 
-Clunky interfaces assembled from stock Windows form components. Windows that sit on your desktop doing nothing after playback ends. No memory of where you were in a file. No awareness that you might want to move on to the next episode automatically. No consideration of the display you're watching on, the colour space of the content, or whether the motion could benefit from interpolation.
+---
 
-Compare it to your phone. You open a file and it plays. When it's done, it's done. It gets out of the way. There's no application to wrangle. It feels like a feature that should be part of any modern operating system.
+## Why mpv-synth
 
-That's the experience mpv-synth delivers on Windows. Open a video file and it plays, full stop. No splash screens, no library to build, no window hanging around after playback ends. When there are no more videos to watch in a folder, the player closes itself. It knows its job is done.
+Windows has never had a great media player. The popular ones work, but many feel like they were designed decades ago: clunky interfaces, windows left on your desktop after playback ends, no memory of where you were in a file, no idea that you might want the next episode.
+
+Compare that to your phone. You open a file and it plays. When it's done, it's done. mpv-synth brings that experience to Windows: open a video and it plays, with no splash screen and no library to build. When there is nothing left to watch in the folder, the player closes.
+
+mpv is one of the most capable media engines there is, and it has always had a reputation for needing text files and scripts to set up. mpv-synth keeps the power and removes the intimidation.
 
 ---
 
 ## Features
 
-**Frame Interpolation** - Full nth pipeline. Feed it any framerate. Match your display's refresh rate, stick to 60fps, or push 144. The presets in the right-click menu are just numbers in a config file: change them, add more, remove ones you don't need. Set it to activate automatically and limit by resolution, if your GPU handles 1080p fine but struggles at 4K, set a max resolution and it only kicks in below that. Entirely optional → the player works fine without it.
-
-**Automatic Colour Management** - The icc-detect plugin reads the colour space and HDR metadata of every file on load. HDR content passes through natively on capable displays and tone-maps correctly on SDR, automatically, every time. No more purple and green DV video files, this app knows how to handle a colour profile.
-
-**Filmstrip Timeline** - 150 evenly-spaced thumbnail slices by default, have as many or as few as you like to achieve your best look, composited into the seekbar, giving you a visual map of the entire file. Hover for a frame-accurate preview. Jump to any scene with a click.
-
-**Auto-advance & Resume** - When a video ends, mpv-synth moves to the next file in the folder automatically → when you quit mid-file, it resumes exactly where you stopped. No manual bookmarking required.
-
-**OpenSubtitles Integration** - The opensubs plugin searches and downloads subtitles from OpenSubtitles and other providers directly from the right-click menu. Manual search, best-match download, or browse results, all without leaving the player. Supports login credentials for premium providers.
-
-**Simplified On-Screen Controls** - The osc-simplified plugin replaces mpv's default OSC with a clean, minimal control bar. Configurable skip buttons (left, right, middle click, each with its own seek duration), dark and light modes, and rounded corners. No clutter.
-
-**Dynamic Right-Click Menu** - The dyn_menu plugin builds a native Windows context menu from your input.conf bindings. Every shortcut you define appears in the menu automatically, organized by the menu path you specify. No separate menu config to maintain. Modified from the original mpv-menu-plugin for reliability.
-
-**Self-updating** - Press `U` from within the player to pull the latest versions of mpv, ffmpeg, yt-dlp, plugins, and the updater itself. The entire toolchain stays current with a single keypress, or run `updater.bat` directly without opening the player.
-
-**Config Editor** - The config-editor plugin lets you open any conf file in your text editor or IDE of choice, straight from the right-click menu. Press `E` for mpv.conf, `I` for input.conf, or pick from the menu. Set your preferred editor once and it's one keypress away.
+| | |
+|---|---|
+| **Frame interpolation** | A full VapourSynth pipeline. Match your display's refresh rate, stick to 60 fps, or push 144. Switch it on automatically by video resolution, or pick a frame rate per file from the right-click menu. |
+| **Automatic colour management** | `icc-detect` reads the colour space and HDR metadata of every file. HDR passes through on capable displays and is tone-mapped correctly on SDR ones. No more green and purple Dolby Vision files. |
+| **Filmstrip timeline** | Up to 150 thumbnails composited into the seek bar, so you can see where the scenes are. Hover for a frame-accurate preview. |
+| **Auto-advance and resume** | When a video ends, the next file in the folder starts. Quit mid-file and it resumes where you stopped. |
+| **OpenSubtitles integration** | Search and download subtitles from the right-click menu, or let the player fetch them automatically when a video has none in your language. |
+| **Simplified controls** | A minimal control bar with configurable skip buttons, dark and light modes and rounded corners. |
+| **Dynamic right-click menu** | A native Windows menu generated from your key bindings. Add a shortcut and it appears in the menu. |
+| **Installer, updater and settings app** | One app installs everything, keeps it current and edits every setting with the right kind of control for each one. |
+| **21 interface languages** | The app is available in English plus 20 other languages. |
 
 ---
 
-## Quick Start
+## Quick start
 
-1. Download and extract the latest release. `C:\Program Files\` is the recommended location.
-2. Run `INSTALL.BAT` (right-click and Run as Administrator on Windows 10).
-3. Double-click any video.
+1. Download the app zip from the [latest release](https://github.com/AJCrowley/mpv-synth/releases/latest) and extract it anywhere.
+2. Run **mpv-synth.exe** and accept the Windows administrator prompt.
+3. Choose your options and press **Install**.
+4. Double-click a video.
 
-Done.
+That is the whole setup. The app downloads and installs everything the player needs.
 
----
+> If Windows SmartScreen warns about an unrecognised app, choose **More info**, then **Run anyway**.
 
-## Installation
-
-### mpv-synth
-
-1. Download the zip and extract it where you want the installation to live. `C:\Program Files\` is the recommended location.
-
-2. Run `INSTALL.BAT`. This single script downloads the latest versions of mpv, ffmpeg, ffprobe, yt-dlp, and VapourSynth; registers file associations; creates Start Menu and AutoPlay entries; then removes itself. **The install is interactive**. Read the prompts as they appear. Defaults are set to the recommended choices throughout, with one exception: if your machine is more than roughly a decade old, choose `x86_64` at the first prompt rather than the default `x86_64-v3`. Any modern hardware should handle v3 fine.
-
-3. Set your language (optional, English by default). Open `portable_config\mpv.conf` and set your preferred language codes:
-   ```
-   alang=ja,jpn,en
-   slang=en,eng
-   ```
-   For subtitles to activate automatically, edit `portable_config\script-opts\auto-subs.conf` and set your match terms. A track is only selected if it matches every term in the list, so you can be as broad or as specific as you like:
-   ```
-   match=en,forced
-   ```
-   The `match` list is comma-separated with no spaces. Each entry must appear somewhere in the subtitle track's name or language tag for it to be selected. The default `match=en,forced` targets tracks labelled something like English (Forced).
-
-4. Double-click a video. mpv-synth registers itself as the default handler for common video formats. If Windows asks which app to use, select mpv-synth and tick "Always".
-
-### Browser extensions
-
-The browser extensions are completely optional. mpv-synth works perfectly as a local player without them. They add a "Play in mpv-synth" right-click option to any page with embedded video in Chrome-family browsers and Firefox.
-
-1. Extract `installer\mpv-synth-extension.zip` in place. Then, inside the `native\` folder, right-click `install.bat` and choose "Run as Administrator". This registers the Python host that allows the browser to securely launch mpv. You only need to do this once. **Prerequisite:** Python 3 must be installed and on your PATH.
-
-2. Load the extension in your browser. **Chrome / Edge / Brave / Vivaldi:** Go to `chrome://extensions`, enable Developer Mode, click "Load unpacked", and select the `chrome\` folder. **Firefox:** Go to `about:debugging#/runtime/this-firefox`, click "Load Temporary Add-on...", navigate to the `firefox\` folder, and select `manifest.json`.
-
-3. Click the mpv-synth icon in your toolbar. Fill in the mpv Location (the folder containing `mpv.exe`) and Config Location. If you installed to the default location, you can leave the pre-filled placeholders as-is. Click Save.
-
-Extensions are currently distributed for developer-mode installation rather than through browser extension stores. This sounds more technical than it is. The walkthrough above covers everything, and it takes under a minute.
+**Requirements:** Windows 10 or 11 (64-bit) and an internet connection for the install. The app uses the Microsoft Edge WebView2 runtime and installs it for you if it is missing.
 
 ---
 
-## Usage
+## The mpv-synth app
 
-All actions are available in the right-click menu with keyboard shortcuts displayed alongside them. Here are the ones you'll reach for most often:
+The app has four tabs. Everything it does is also possible by editing the config files by hand, so nothing is locked away.
+
+### Install
+
+On a PC without mpv-synth, the first tab is a guided install.
+
+![The install screen](docs/images/app-install-dark.png)
+
+- **Player build.** The app checks your processor and recommends the faster `mpv-v3` build if it supports it, or the standard build if not.
+- **Picture mode.** *Quality* uses the high-quality renderer and suits most PCs. *Performance* uses a lighter renderer with simpler scaling and zero-copy hardware decoding, to help older PCs and integrated graphics cope with demanding video such as 4K. The app recommends one based on your graphics and the overall power of the PC. You can change it later.
+- **Language.** Sets your audio and subtitle language, and switches the app to that language if a translation is available.
+- **Subtitles.** Show none, forced subtitles only, or always show subtitles in your language. You can also turn on automatic subtitle download.
+- **Smooth motion.** Choose whether frame interpolation is on by default, the target frame rate (or "native" to match your display) and the largest video size to apply it to. The suggestion is deliberately cautious: interpolation is demanding.
+- **Shortcuts and file types.** Add the app to the Start Menu or desktop, and make mpv-synth the player for your media files.
+- **Install folder.** `C:\Program Files\mpv-synth` by default. The app copies itself there, so the Start Menu and desktop shortcuts always open it.
+
+When the install finishes, an optional guide helps you set up the browser extension.
+
+### Update
+
+Once installed, the first tab becomes the update screen.
+
+![The update screen](docs/images/app-update-dark.png)
+
+It lists every component, the version you have and the newest available: the app itself, the mpv-synth scripts and settings, mpv, yt-dlp, ffmpeg, Deno, VapourSynth with Python, open-svpflow and subliminal. Press **Update** on one row, or **Update all**. Press **Check again** to refresh the list.
+
+- The mpv-synth scripts and settings are versioned by the latest commit on this repository, so you get fixes as soon as they are published.
+- If you have changed a setting that an update also changes, the app asks what to do. See [Updating, backups and moving to a new PC](#updating-backups-and-moving-to-a-new-pc).
+- **Export config** and **Import config** are at the top, and **Uninstall** is at the bottom.
+- If the install was already there when the app first ran (for example when moving over from the script-based install), the app offers a one-time prompt to create the Start Menu and desktop shortcuts and file associations.
+
+### Menu & Shortcuts
+
+![Menu and Shortcuts](docs/images/app-shortcuts-dark.png)
+
+Every keyboard and mouse binding, with its action and its place in the right-click menu. Search the list, or filter it to *In menu* or *Not in menu*. Choose **Edit** on a row, or **Add shortcut**, and:
+
+- click the key box and press the keys you want, or choose a mouse button or wheel direction from the list;
+- type an action, with suggestions for common ones;
+- set where it appears in the right-click menu with a path such as `Tools > Toggle Border`, or leave the path empty to keep it out of the menu.
+
+<img src="docs/images/app-shortcut-edit-dark.png" alt="Editing a shortcut" width="640">
+
+**Revert to defaults** restores the shortcuts and menu that come with mpv-synth. A copy of your file is kept first.
+
+> mpv writes Shift plus a letter as a capital letter, so Ctrl+Shift+K is stored as `Ctrl+K`. The editor shows the keys the way you pressed them.
+
+### mpv-synth (player settings)
+
+![Player settings](docs/images/app-player-subtitles-dark.png)
+
+Every mpv setting in one place, with a plain-language explanation and the right control for each one: switches for on/off, drop-downs for fixed choices, number boxes with the allowed range, tag boxes for lists, and a colour picker with an opacity slider for colours. Settings are grouped by the same headings as the official mpv manual.
+
+- **Basic, Advanced and Expert** controls how much you see. Basic has the settings most people want. Expert adds the full list of options your version of mpv supports, and lets you add any of them by name.
+- **Search** looks across all of them.
+- A **Quality / Performance** switch at the top changes the picture mode at any time.
+- Changes are checked before they are saved, so a value mpv would reject can't be written. Each changed setting has a button to return it to the default.
+- Press **Save** and the changes apply the next time the player starts.
+
+### Plugins
+
+![Plugin settings](docs/images/app-plugins-light.png)
+
+One page for every plugin's settings: Autoload, Filmstrip, ICC Detect, OpenSubs, Playback speed steps, Recently played, the right-click menu, Simplified OSC, Thumbfast, uosc and VapourSynth. The same Basic, Advanced and Expert levels apply, settings that depend on another setting are greyed out until it is switched on, and lists of values are edited as tags.
+
+### Light and dark
+
+The app follows your Windows theme, or you can choose light or dark with the buttons at the top. The globe button changes the language.
+
+<p>
+<img src="docs/images/app-install-light.png" alt="The install screen in light mode" width="49%">
+<img src="docs/images/app-update-light.png" alt="The update screen in light mode" width="49%">
+</p>
+
+---
+
+## Using the player
+
+All actions are in the right-click menu, with their keyboard shortcuts shown alongside. These are the ones you'll use most.
+
+![The right-click menu](https://mpvsynth.app/screenshot-menu.png)
 
 | Key | Action |
 |---|---|
 | `Escape` | Toggle fullscreen |
-| `Space` | Play / Pause |
-| `q` | Quit → position saved automatically |
-| `←` / `→` | Seek 5 seconds; hold `Ctrl` for 5 minutes |
+| `Space` | Play / pause |
+| `q` | Quit and remember the position |
+| `←` / `→` | Seek 5 seconds. Hold `Ctrl` for 5 minutes |
 | `↑` / `↓` | Seek 30 seconds forward / back |
 | `a` / `d` | Previous / next chapter |
 | `w` / `s` | Step one frame forward / back |
-| `,` / `.` | Previous / next file in folder |
-| `[` / `]` | Playback speed −10% / +10% |
-| `{` / `}` | Playback speed ½× / 2× |
-| `Backspace` | Reset playback speed |
+| `,` / `.` | Previous / next file in the folder |
+| `[` / `]` | Playback speed down / up through your list of speeds |
+| `\` | Reset playback speed |
 | `-` / `=` | Volume down / up |
-| `v` | Toggle subtitle visibility |
+| `m` | Mute |
+| `v` | Show or hide subtitles |
 | `Ctrl+v` | Cycle subtitle tracks |
 | `Shift+s` | Browse OpenSubtitles |
-| `Alt+t` | Download best-match subtitles from OpenSubtitles |
+| `Alt+t` | Download the best-matching subtitles |
 | `Alt+s` | Manual OpenSubtitles search |
 | `Ctrl+i` | Toggle automatic ICC profile detection |
-| `Alt+` | VapourSynth off |
-| `Alt+5` | VapourSynth 60fps |
-| `Alt+8` | VapourSynth 120fps |
-| `p` | Take screenshot |
-| `P` | Take screenshot and don't include subtitles |
-| `I` | Edit keyboard bindings & menu |
-| `E` | Edit player configuration |
-| `e` | Show current media in file browser (explorer unless you're running some funky custom setup) |
-| `U` | Update all components (mpv, ffmpeg, yt-dlp…) |
-| `u` | Check for updates to UOSC skin |
-| `t` | Toggle statistics overlay |
+| ``Alt+` `` | Smooth motion off |
+| `Alt+1` | Smooth motion at the display's native rate |
+| `Alt+2` to `Alt+6` | Smooth motion at 30, 60, 90, 120 and 144 fps |
+| `p` / `Shift+p` | Screenshot / screenshot without subtitles |
+| `e` | Show the current file in Explorer |
+| `t` | Show the statistics overlay |
+| `Ctrl+f` | Open the config folder |
+| `U` | Open the app at the Update tab |
+| `I` | Open the app at Menu & Shortcuts |
+| `E` | Open the app at the mpv-synth settings |
+| `Ctrl+e` | Open the app at Plugins |
 
-### Customising shortcuts and the right-click menu
+Key names are case-sensitive: `U` means Shift+u.
 
-All shortcuts and right-click menu entries are defined in `portable_config\input.conf`. Each line follows this pattern:
+### Subtitles
+
+![Timeline and controls](https://mpvsynth.app/screenshot-timeline.png)
+
+Your language is set during install and can be changed in the **mpv-synth** tab (`alang` for audio, `slang` for subtitles). With the default settings, a video in your language shows only forced subtitles (the ones for foreign-language parts), and a video in another language shows full subtitles in yours. The `subs-with-matching-audio` and `subs-fallback-forced` settings control this.
+
+The OpenSubs plugin can fetch subtitles from online providers. Turn on automatic download in the install screen or the Plugins tab, or use the Subtitle menu to browse and pick from a list.
+
+### Smooth motion
+
+![Statistics overlay showing interpolation at 240 fps](https://mpvsynth.app/screenshot-stats.png)
+
+Frame interpolation creates in-between frames so motion looks smoother. Choose a frame rate from the VapourSynth menu or with `Alt+1` to `Alt+6`, or set up automatic rules in the VapourSynth plugin settings: for example, 60 fps for videos up to 1080p and 30 fps for videos up to 4K. It needs a reasonably powerful PC. If playback stutters, lower the frame rate, lower the resolution limit, or turn it off.
+
+### Watching online video
+
+![Playing a YouTube video](https://mpvsynth.app/screenshot-web.png)
+
+Open a link from YouTube, Twitch and many other sites and mpv-synth plays it through yt-dlp. The optional [browser extensions](#browser-extensions) add a "Play in mpv-synth" option to web pages.
+
+---
+
+## Configuration files
+
+You never have to touch these, but they are plain text and always available. The app edits them for you.
+
+| File | What it holds |
+|---|---|
+| `portable_config\mpv.conf` | The main player settings |
+| `portable_config\input.conf` | Keyboard and mouse bindings, and the right-click menu |
+| `portable_config\script-opts\*.conf` | One file per plugin, each setting described in a comment above it |
+| `portable_config\script-opts\backups\` | Copies of plugin settings made before the app overwrote them |
+| `mpv-synth-app.json` | The app's own record of what is installed |
+
+In the plugin files, a setting with `#` in front is at its default value. Remove the `#` to override it. Settings in `mpv.conf` work the same way as in any mpv install.
+
+An `input.conf` line looks like this:
 
 ```
 [key]    [action]    #menu: Top Level > Submenu > Item name
 ```
 
-For example:
-```
-Right    seek 60    #menu: Navigate > Skip > 1 min forward
-```
+The `#menu:` part is optional. Use `_` as the key for a menu entry that has no shortcut, and `>` for each submenu level.
 
-The `#menu:` portion is optional → omit it for a binding with no menu entry. Use `_` as the key for a menu entry with no keyboard shortcut. Each `>` adds a submenu level. Open the file via Tools → Edit Config in the right-click menu, or press `I`.
+---
 
-All plugin options live in `portable_config\script-opts\`, one `.conf` file per plugin, named accordingly. The main player options are in `portable_config\mpv.conf`. Each setting includes a comment describing what it does and its type, so you can edit them in any text editor. Every plugin written for mpv-synth can be disabled with `enabled=no` at the top of its conf file.
+## Updating, backups and moving to a new PC
 
-### Filmstrip settings
+**Your settings are never overwritten without asking.** When an update changes a setting that you have also changed, the app shows both values side by side.
 
-The filmstrip defaults to 150 thumbnails generated across 4 concurrent threads. This gives a dense, visually rich timeline and runs smoothly on modest hardware, tested on a 65W Ryzen 7 mini-PC.
+![The update merge dialog](docs/images/app-merge-dark.png)
 
-```ini
-# portable_config\script-opts\filmstrip.conf
-thumbnail_count=150
-max_concurrent=4
-```
+Choose *Keep mine* or *Use new* for each setting, for a whole plugin at once, or for the whole update with the two buttons at the top. Nothing is written until you press **Apply update**, and **Cancel** changes nothing.
 
-If generation impacts playback, reduce `max_concurrent` to 2 or 1 → thumbnails will build more slowly, but playback won't be affected. `thumbnail_count=100` still looks great.
+- Settings you haven't changed simply take the new defaults.
+- Scripts and other non-settings files are always updated to the new version.
+- Before a settings file is replaced, a copy is kept as `.bak`. Plugin settings backups go in `script-opts\backups`; `mpv.conf.bak` and `input.conf.bak` sit next to the originals.
+- The first update after moving over from the script-based install lists every setting that differs from the new defaults, because there is no record yet of what the previous defaults were. Use **Keep all my settings** to skip past it.
+
+**Export config** saves every `.conf` file to a single zip. **Import config** unpacks a zip over the installed settings, keeping a backup of each file it replaces. Use them to move your setup to another PC or to keep a safe copy.
+
+The app can also update everything silently: run `mpv-synth.exe --auto` and it updates all components, keeps your settings, and closes.
+
+---
+
+## Script-based install
+
+The app is the recommended way to install, but the original script-based install is still maintained for people who prefer it. It uses the same files and the same settings.
+
+1. Download **Source code (zip)** from the [latest release](https://github.com/AJCrowley/mpv-synth/releases/latest) and extract the whole zip where you want the install to live (`C:\Program Files\mpv-synth` is recommended). Don't run `INSTALL.BAT` from inside the zip.
+2. Run `INSTALL.BAT` and accept the administrator prompt. It downloads mpv, ffmpeg, yt-dlp and VapourSynth, registers file associations and creates the Start Menu and AutoPlay entries.
+3. Edit `portable_config\mpv.conf` to set your language (`alang`, `slang`) and any other settings.
+4. Run `updater.bat` at any time to update everything.
+
+If the window closes before you can read it, the log of the last run is saved to `%TEMP%\mpv-synth-updater.log`. If you later switch to the app, run it in the same folder: it recognises the existing install and offers to finish setting up shortcuts.
+
+---
+
+## Browser extensions
+
+The extensions are optional. mpv-synth works as a local player without them. They add a "Play in mpv-synth" option to any page with embedded video, in Chrome-family browsers and Firefox.
+
+1. At the end of the install, choose **Set up browser extension** and pick your browser. The app downloads the extension and shows the steps. (To do it by hand, extract `installer\mpv-synth-extension.zip`.)
+2. Inside the `native\` folder, right-click `install.bat` and choose **Run as administrator**. This registers the helper that lets the browser start the player. You only need to do this once, and Python 3 must be installed and on your PATH.
+3. **Chrome, Edge, Brave, Vivaldi:** go to `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and select the `chrome` folder. **Firefox:** go to `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and select `manifest.json` in the `firefox` folder.
+4. Click the mpv-synth icon in the toolbar and check that the mpv location (the folder holding `mpv.exe`) and config location are right. If you installed to the default folder, the pre-filled values are correct.
+
+---
+
+## Troubleshooting
+
+**The app doesn't open, or says the WebView2 runtime is missing.** The app installs it automatically. If that fails (for example with no internet connection), install the [Microsoft Edge WebView2 Runtime](https://go.microsoft.com/fwlink/p/?LinkId=2124703) and start the app again. Windows Sandbox may not be able to run it at all.
+
+**Playback stutters, especially at 4K.** Open the **mpv-synth** tab and switch the picture mode to **Performance**. Check that hardware decoding is on (`hwdec`), and turn smooth motion off for large videos. Press `t` while playing and look for `d3d11va` next to the decoder to confirm hardware decoding is working.
+
+**Smooth motion does nothing, or the player reports a VapourSynth error.** Open the Update tab. If VapourSynth shows an update, apply it: that also installs the Microsoft Visual C++ runtime it needs on a clean Windows install.
+
+**The update tab says it couldn't check for updates.** Press **Check again**. If you are offline, reconnect and retry.
+
+**The installer asks for administrator permission and nothing happens.** The install writes to Program Files and registers the player with Windows, so it needs the permission. Accept the prompt. If you declined it, run the app again.
+
+**File types open in another player.** Windows keeps the final say on default apps. Open **Settings → Apps → Default apps**, find the file type and choose mpv-synth.
+
+**Something else.** [Open an issue](https://github.com/AJCrowley/mpv-synth/issues) and say what happened and what Windows version you use.
+
+---
+
+## Uninstalling
+
+At the bottom of the Update tab, **Uninstall** removes mpv, everything the app installed, your settings and the Windows registration (file types, shortcuts, environment entries). You are asked to confirm first, and your videos are never touched. Export your config first if you want to keep your settings.
 
 ---
 
 ## Acknowledgements
 
-mpv-synth is built on the work of a lot of talented people. Several plugins were written from scratch for this project. Others are bundled from open source projects, some modified for reliability or to resolve issues found during testing.
+mpv-synth is built on the work of many talented people. Several plugins were written from scratch for this project, and others come from open source projects, some modified for reliability.
 
-**Core:**
-- [mpv](https://github.com/mpv-player/mpv) - the player at the core of everything. Extraordinarily capable, extraordinarily extensible.
-- [mpv-hero](https://github.com/stax76/mpv-hero/) - the starting point and inspiration for this project.
+**Core**
+- [mpv](https://github.com/mpv-player/mpv): the player at the core of everything.
+- [mpv-hero](https://github.com/stax76/mpv-hero/): the starting point and inspiration.
 
-**Original plugins (written for mpv-synth):**
-- **auto-subs** - automatic subtitle selection based on configurable match terms.
-- **opensubs** - OpenSubtitles search and download directly from the player. Supports multiple providers with optional login credentials.
-- **filmstrip** - filmstrip timeline with configurable generation and animation.
-- **icc-detect** - automatic ICC profile and HDR detection. Tone-maps HDR content on SDR displays using configurable algorithms.
-- **osc-simplified** - minimal on-screen control bar with configurable skip buttons, dark/light modes, and rounded corners.
-- **vapoursynth** - frame interpolation integration. VapourSynth filter management with configurable FPS presets and auto-apply rules.
-- **open-file-dialog** - native Windows file/folder open dialog integration.
-- **config-editor** - open any conf file in your text editor or IDE of choice from the right-click menu.
+**Written for mpv-synth**
+- **opensubs**: OpenSubtitles search and download from the player, with several providers.
+- **filmstrip**: the filmstrip timeline.
+- **icc-detect**: ICC profile and HDR detection, with HDR-to-SDR tone mapping.
+- **osc-simplified**: the minimal on-screen control bar.
+- **vapoursynth**: frame interpolation management, frame-rate presets and automatic rules.
+- **open-file-dialog**: the native Windows open dialogs.
+- **the mpv-synth app**: installer, updater and settings editor.
 
-**Modified from open source:**
-- [dyn_menu](https://github.com/tsl0922/mpv-menu-plugin) - dynamic right-click menu generated from input.conf bindings. Modified from the original mpv-menu-plugin for reliability.
-- [thumbfast](https://github.com/po5/thumbfast) - timeline hover thumbnails. Heavily modified → stall watchdog added, filmstrip integration, configurable process priority.
+**Modified from open source**
+- [dyn_menu](https://github.com/tsl0922/mpv-menu-plugin): the right-click menu generated from `input.conf`.
+- [thumbfast](https://github.com/po5/thumbfast): timeline hover previews, with a stall watchdog, filmstrip integration and process priority control.
 
-**Bundled:**
-- [VapourSynth](https://github.com/vapoursynth/vapoursynth) - the frame processing framework powering interpolation.
-- [uosc](https://github.com/tomasklaen/uosc) - the interface layer. The de facto standard for mpv UI.
-- [recent-menu](https://github.com/natural-harmonia-gropius/recent-menu) - recently played files list.
-- [bjaan](https://github.com/bjaan/) - libraries for VapourSynth integration and interpolation.
+**Bundled**
+- [VapourSynth](https://github.com/vapoursynth/vapoursynth) and [open-svpflow](https://github.com/Z1xus/open-svpflow): the interpolation engine.
+- [uosc](https://github.com/tomasklaen/uosc): the interface layer.
+- [recent-menu](https://github.com/natural-harmonia-gropius/recent-menu): the recently played list.
+- [yt-dlp](https://github.com/yt-dlp/yt-dlp), [ffmpeg](https://ffmpeg.org/), [Deno](https://deno.com/) and [subliminal](https://github.com/Diaoul/subliminal).
 
 ---
 
 ## Support
 
-mpv-synth is and always will be free. No premium tier, no feature gates, no ads. The code is on GitHub for anyone to read, fork, or contribute to.
+mpv-synth is free and always will be: no premium tier, no feature gates, no ads. The code is on GitHub for anyone to read, fork or contribute to.
 
-If mpv-synth has been useful, that's enough. I'm grateful for every person who makes the decision to use this media player. If you'd like to see it grow faster → a proper GUI for managing settings without touching conf files, more plugins, better documentation, then a coffee helps make that happen sooner rather than later.
+If it has been useful, that is enough, and I am grateful to everyone who gives it a try. If you'd like to see it grow faster, with more plugins, better documentation and more languages, a coffee helps.
 
 ☕ **[Support development](https://buymeacoffee.com/ajcrowley)**
 
-If you run into a problem, [open an issue on GitHub](https://github.com/AJCrowley/mpv-synth/issues).
-
----
+Found a problem? [Open an issue on GitHub](https://github.com/AJCrowley/mpv-synth/issues).

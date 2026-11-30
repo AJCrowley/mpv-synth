@@ -5,12 +5,14 @@ local input_available, input = pcall(require, "mp.input")
 local o = {
     enabled = true,
     path = "~~/recent.json",
-    length = 10,
+    length = 20,
     width = 88,
     ignore_same_series = true,
     reduce_io = false,
 }
 options.read_options(o, _, function() end)
+
+if not o.enabled then return end
 
 local path = mp.command_native({ "expand-path", o.path })
 

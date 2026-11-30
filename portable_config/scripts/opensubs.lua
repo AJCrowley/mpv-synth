@@ -14,6 +14,12 @@ local opts = {
     osubname2 = "English",
     osubcode2a = "en",
     osubcode2b = "eng",
+    -- Optional provider logins (empty user = not used). These keys were read
+    -- below but missing from this table, so read_options rejected them.
+    addict7edUser = "",
+    addict7edPass = "",
+    opensubtitlesUser = "",
+    opensubtitlesPass = "",
     -- Colors for the manual-search prompt's [Search]/[Cancel] hint text,
     -- in ASS/SSA hex format (&HBBGGRR&). Defaults: green / red.
     manualsearch_searchcolor = "&H00C800&",

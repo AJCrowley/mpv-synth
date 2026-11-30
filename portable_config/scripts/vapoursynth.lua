@@ -44,11 +44,13 @@ local options = {
     -- explicit keys in the conf win over the preset.
     analyse_quality = "quality",  -- fast | balanced | quality
     analyse_vectors = 2,         -- 1 = fast, 3 = best (preset default)
-    analyse_levels = nil,          -- 0 = automatic
-    analyse_distance = nil,        -- negative = adaptive search, -8 = widest
-    analyse_coarse_width = nil,    -- 1050 = typical
+    -- "" = follow the analyse_quality preset. (These were nil, which left
+    -- the keys out of the table so read_options rejected them in the conf.)
+    analyse_levels = 0,            -- 0 = automatic
+    analyse_distance = "",         -- negative = adaptive search, -8 = widest
+    analyse_coarse_width = "",     -- 1050 = typical
     analyse_coarse_satd = "yes",
-    analyse_refine_distance = nil, -- preset default
+    analyse_refine_distance = "",  -- preset default
 
     -- smooth: render and masking
     smooth_algo = 23,          -- 23 = standard high quality; 13 = faster
@@ -267,6 +269,17 @@ end
 -- The .vpy reads the params + prefs files directly when the filter runs, so
 -- no intermediary files are needed at apply time.
 -- ---------------------------------------------------------------------------
+-- "native" resolves to the display's refresh rate, rounded to a whole number
+-- (the .vpy only reads whole-number rates). Returns nil if it is unknown.
+local function resolve_fps(value)
+    if tostring(value):lower() == "native" then
+        local hz = mp.get_property_number("display-fps")
+        if not hz or hz < 1 then return nil end
+        return math.floor(hz + 0.5)
+    end
+    return tonumber(value)
+end
+
 local function apply_fps(fps)
     mp.commandv("vf", "remove", VS_FILTER)
     if fps and fps > 0 then
@@ -322,9 +335,15 @@ if options.enabled then
     -- current file, e.g.:
     --   script-message vapoursynth_set_fps 60
     --   script-message vapoursynth_set_fps 0   <- clears preference for this file
+    --   script-message vapoursynth_set_fps native   <- match the display refresh rate
     -- ---------------------------------------------------------------------------
     mp.register_script_message("vapoursynth_set_fps", function(fps_str)
-        local fps = tonumber(fps_str) or 0
+        local fps = resolve_fps(fps_str)
+        if not fps then
+            mp.osd_message("VapourSynth: display refresh rate unavailable", 5)
+            mp.msg.warn("Cannot match display: display-fps is not available")
+            return
+        end
         local path = mp.get_property("path")
         if not path then
             mp.msg.error("VapourSynth: no file loaded")
