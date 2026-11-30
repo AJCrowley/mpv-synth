@@ -187,7 +187,7 @@ All actions are in the right-click menu, with their keyboard shortcuts shown alo
 | `Ctrl+i` | Toggle automatic ICC profile detection |
 | ``Alt+` `` | Smooth motion off |
 | `Alt+1` | Smooth motion at the display's native rate |
-| `Alt+2` to `Alt+6` | Smooth motion at 30, 60, 90, 120 and 144 fps |
+| `Alt+2` to `Alt+5` | Smooth motion at 60, 120, 144, and 240 fps |
 | `p` / `Shift+p` | Screenshot / screenshot without subtitles |
 | `e` | Show the current file in Explorer |
 | `t` | Show the statistics overlay |
