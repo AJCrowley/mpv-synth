@@ -3,6 +3,9 @@ param(
     [switch]$Installing
 )
 
+# Keep a log of every run (the window may close before it can be read); support can ask for it.
+try { Start-Transcript -Path (Join-Path $env:TEMP "mpv-synth-updater.log") -Force | Out-Null } catch { }
+
 # ---------------------------------------------------------------------------
 # Root directory. Everything (mpv.exe, portable_config, settings.xml, ...) is
 # resolved against ONE root so the script behaves the same no matter which
@@ -988,9 +991,35 @@ function Download-Ytplugin ($plugin, $version) {
     }
 }
 
-# Unauthenticated GitHub API calls are limited to 60/hour per IP. Set a
-# GITHUB_TOKEN environment variable to lift that. Returns $null on failure.
+# The newest release of a repository as an object with tag_name and assets
+# (name, browser_download_url, digest). The ordinary github.com pages are used
+# first: unauthenticated GitHub API calls are limited to 60 per hour per IP
+# address, and on a shared connection that limit is reached quickly, leaving
+# mpv undownloaded. The API (optionally with GITHUB_TOKEN) is the fallback.
+# Returns $null on failure.
 function Get-LatestGithubRelease ($repo) {
+    try {
+        $head = Invoke-WebRequest -Uri "https://github.com/$repo/releases/latest" -Method Head -UseBasicParsing -UserAgent $useragent -ErrorAction Stop
+        $final = $head.BaseResponse.ResponseUri
+        if (-not $final) { $final = $head.BaseResponse.RequestMessage.RequestUri }
+        if ($final.AbsoluteUri -match "/releases/tag/([^/?#]+)$") {
+            $tag  = [System.Uri]::UnescapeDataString($Matches[1])
+            $page = (Invoke-WebRequest -Uri "https://github.com/$repo/releases/expanded_assets/$([System.Uri]::EscapeDataString($tag))" -UseBasicParsing -UserAgent $useragent -ErrorAction Stop).Content
+            $assets = @()
+            foreach ($m in [regex]::Matches($page, 'href="(/[^"]+/releases/download/[^"/]+/([^"]+))"')) {
+                $assets += [pscustomobject]@{
+                    name                 = [System.Uri]::UnescapeDataString($m.Groups[2].Value)
+                    browser_download_url = "https://github.com" + $m.Groups[1].Value
+                    digest               = $null
+                }
+            }
+            return [pscustomobject]@{ tag_name = $tag; assets = $assets }
+        }
+    }
+    catch {
+        Write-Host "Could not read the $repo release page ($($_.Exception.Message)); trying the GitHub API..." -ForegroundColor Yellow
+    }
+
     $api = "https://api.github.com/repos/$repo/releases/latest"
     try {
         $params = @{
