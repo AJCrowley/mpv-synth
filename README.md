@@ -53,7 +53,7 @@ mpv is one of the most capable media engines there is, and it has always had a r
 
 | | |
 |---|---|
-| **Frame interpolation** | A full VapourSynth pipeline. Match your display's refresh rate, stick to 60 fps, or push 144. Switch it on automatically by video resolution, or pick a frame rate per file from the right-click menu. |
+| **Frame interpolation** | A full VapourSynth pipeline. Match your display's refresh rate, stick to 60 fps, or push 240. Switch it on automatically by video resolution, or pick a frame rate per file from the right-click menu. |
 | **Automatic colour management** | `icc-detect` reads the colour space and HDR metadata of every file. HDR passes through on capable displays and is tone-mapped correctly on SDR ones. No more green and purple Dolby Vision files. |
 | **Filmstrip timeline** | Up to 150 thumbnails composited into the seek bar, so you can see where the scenes are. Hover for a frame-accurate preview. |
 | **Auto-advance and resume** | When a video ends, the next file in the folder starts. Quit mid-file and it resumes where you stopped. |
