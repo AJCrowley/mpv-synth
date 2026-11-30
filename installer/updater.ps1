@@ -309,7 +309,7 @@ Thanks for using mpv-synth!
             Final-Message @"
 Upgrade complete.
 
-This is likely the last version that will support scripted updates of the mpv-synth files in this way.
+This is likely the last version that will support scripted updates of the mpv-synth files in this way. To get the new GUI that handles all updates and configuration, please go to https://mpvsynth.app and download the new exe that replaces all of the scripts and text configs.
 
 Thanks for using mpv-synth!
 "@
