@@ -32,7 +32,7 @@ Set-Location -LiteralPath $script:Root
 # Set-Location does not change. Keep both in sync.
 [Environment]::CurrentDirectory = $script:Root
 
-$UpdaterVersion = [version]"1.2.1"
+$UpdaterVersion = [version]"2.0.0"
 $fallback7z     = Join-Path $script:Root "7z\7zr.exe"
 $useragent      = "mpv-win-updater"
 $RegistryRoot   = "HKLM:\SOFTWARE\mpv-synth"
@@ -302,6 +302,19 @@ Thanks for using mpv-synth!
 "@
         }
     }
+	@{
+        Version = [version]"2.0.0"
+        Script = {
+            Upgrade-mpv-Files-200
+            Final-Message @"
+Upgrade complete.
+
+This is likely the last version that will support scripted updates of the mpv-synth files in this way.
+
+Thanks for using mpv-synth!
+"@
+        }
+    }
 )
 
 # ---
@@ -444,6 +457,30 @@ function Upgrade-mpv-Files-121 {
             "portable_config\input.conf",
             "portable_config\scripts\playback-speed.lua",
             "portable_config\script-opts\playback-speed.conf"
+        )
+    }
+
+    Write-Host "Update complete." -ForegroundColor Green
+}
+
+function Upgrade-mpv-Files-200 {
+
+    Write-Host "Adding v2.0.0 upfsyrd..." -ForegroundColor Green
+
+    if ($script:ForceMigrationsOnNextRun) {
+        Write-Host "Test-switch active: keeping the input.conf / playback-speed files already in this tree (no release download)." -ForegroundColor Yellow
+    }
+    else {
+        Copy-ReleaseFiles @(
+            "updater.bat",
+            "portable_config\input.conf",
+            "portable_config\scripts\filmstript.lua",
+            "portable_config\scripts\icc-detect.lua",
+            "portable_config\scripts\opensubs.lua",
+            "portable_config\scripts\osc-simplified.lua",
+            "portable_config\scripts\playback-speed.lua",
+            "portable_config\scripts\thumbfast.lua",
+            "portable_config\scripts\vapoursynth.lua",
         )
     }
 
