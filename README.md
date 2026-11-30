@@ -14,8 +14,9 @@
 
 ![mpv-synth playing a video with the filmstrip timeline, chapters and a hover preview](https://mpvsynth.app/screenshot.png)
 
-mpv-synth is a Windows media player built on [mpv](https://github.com/mpv-player/mpv), with frame interpolation, automatic HDR colour management, a filmstrip timeline, OpenSubtitles integration and one-click browser streaming. A small companion app installs it, keeps it up to date and lets you change every setting without ever opening a text file. No more media players built out of Windows 2000 forms components.
-No more green and purple HDR DolbyVision content. Nothing ugly, everything built towards optimising your viewing experience.
+When I switched back to Windows after years on macOS, I was shocked at how bad the media player situation is. I wanted a modern, fast, and flexible player that just works, that played the next episode when watching a series without having to mess around with useless windows and open files manually. All that I could find were media players built out of Windows 2000 forms components that looked like they belonged in a museum. Windows that sat around after they had finished doing anything, ugly GUI, and DolbyVision HDR content that rendered in a green and purple hue that many of you will be familiar with.
+
+mpv-synth is a Windows media player built on [mpv](https://github.com/mpv-player/mpv), with frame interpolation, automatic HDR colour management, a filmstrip timeline, OpenSubtitles integration and one-click browser streaming. A small companion app installs it, keeps it up to date and lets you change every setting without ever opening a text file.
 
 It is free, with no premium tier, no ads and no feature gates.
 
