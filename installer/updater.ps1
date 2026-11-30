@@ -38,7 +38,7 @@ $useragent      = "mpv-win-updater"
 $RegistryRoot   = "HKLM:\SOFTWARE\mpv-synth"
 $script:ReleaseDownloaded = $false
 $script:ReleaseRoot       = $null
-$script:temp_zip          = Join-Path $env:TEMP "mpv-synth.zip"
+$script:temp_zip          = Join-Path $env:TEMP "2.0.0.zip"
 $script:extract_dir       = Join-Path $env:TEMP "mpv_synth_extract"
 # Used only when the GitHub API cannot be reached.
 $script:FallbackVapourSynthTag = "R82"
@@ -687,7 +687,7 @@ function Update-PythonEnvironment {
 function Download-Latest-Release {
     Write-Host "Downloading mpv-synth latest release..." -ForegroundColor Green
 
-    $zip_url = "https://github.com/AJCrowley/mpv-synth/releases/latest/download/mpv-synth.zip"
+    $zip_url = "https://github.com/AJCrowley/mpv-synth/archive/refs/tags/2.0.0.zip"
 
     Invoke-WebRequestWithRetry -Uri $zip_url -OutFile $script:temp_zip
 
