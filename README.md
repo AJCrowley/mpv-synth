@@ -4,6 +4,7 @@
 
 <h1 align="center">mpv-synth</h1>
 <p align="center"><b>A media player for Windows built for how people actually watch things.</b></p>
+<p align="center"><b>Full support for 21 languages, experience a player without guessing at what menus mean.</b></p>
 <p align="center"><b>NB: New GUI cannot be obtained by cloning repo, it must be downloaded from the <a href="https://github.com/AJCrowley/mpv-synth/releases/latest/">releases tab</a>.</b></p>
 <p align="center">
   <a href="https://mpvsynth.app">Website</a> ·
