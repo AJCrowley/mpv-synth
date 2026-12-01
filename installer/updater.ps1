@@ -38,7 +38,7 @@ $useragent      = "mpv-win-updater"
 $RegistryRoot   = "HKLM:\SOFTWARE\mpv-synth"
 $script:ReleaseDownloaded = $false
 $script:ReleaseRoot       = $null
-$script:temp_zip          = Join-Path $env:TEMP "mpv-synth.zip"
+$script:temp_zip          = Join-Path $env:TEMP "2.0.0.zip"
 $script:extract_dir       = Join-Path $env:TEMP "mpv_synth_extract"
 # Used only when the GitHub API cannot be reached.
 $script:FallbackVapourSynthTag = "R82"
@@ -306,10 +306,11 @@ Thanks for using mpv-synth!
         Version = [version]"2.0.0"
         Script = {
             Upgrade-mpv-Files-200
+			Start-Process "https://github.com/AJCrowley/mpv-synth/releases/latest"
             Final-Message @"
 Upgrade complete.
 
-This is likely the last version that will support scripted updates of the mpv-synth files in this way.
+This is likely the last version that will support scripted updates of the mpv-synth files in this way. To get the new GUI that handles all updates and configuration, please go to https://mpvsynth.app and download the new exe that replaces all of the scripts and text configs.
 
 Thanks for using mpv-synth!
 "@
@@ -686,7 +687,7 @@ function Update-PythonEnvironment {
 function Download-Latest-Release {
     Write-Host "Downloading mpv-synth latest release..." -ForegroundColor Green
 
-    $zip_url = "https://github.com/AJCrowley/mpv-synth/releases/latest/download/mpv-synth.zip"
+    $zip_url = "https://github.com/AJCrowley/mpv-synth/archive/refs/tags/2.0.0.zip"
 
     Invoke-WebRequestWithRetry -Uri $zip_url -OutFile $script:temp_zip
 

@@ -4,6 +4,7 @@
 
 <h1 align="center">mpv-synth</h1>
 <p align="center"><b>A media player for Windows built for how people actually watch things.</b></p>
+<p align="center"><b>NB: New GUI cannot be obtained by cloning repo, it must be downloaded from the <a href="https://github.com/AJCrowley/mpv-synth/releases/latest/">releases tab</a>.</b></p>
 <p align="center">
   <a href="https://mpvsynth.app">Website</a> ·
   <a href="https://github.com/AJCrowley/mpv-synth/releases/latest">Download</a> ·
@@ -13,8 +14,9 @@
 
 ![mpv-synth playing a video with the filmstrip timeline, chapters and a hover preview](https://mpvsynth.app/screenshot.png)
 
-mpv-synth is a Windows media player built on [mpv](https://github.com/mpv-player/mpv), with frame interpolation, automatic HDR colour management, a filmstrip timeline, OpenSubtitles integration and one-click browser streaming. A small companion app installs it, keeps it up to date and lets you change every setting without ever opening a text file. No more media players built out of Windows 2000 forms components.
-No more green and purple HDR DolbyVision content. Nothing ugly, everything built towards optimising your viewing experience.
+When I switched back to Windows after years on macOS, I was shocked at how bad the media player situation is. I wanted a modern, fast, and flexible player that just works, that played the next episode when watching a series without having to mess around with useless windows and open files manually. All that I could find were media players built out of Windows 2000 forms components that looked like they belonged in a museum. Windows that sat around after they had finished doing anything, ugly GUI, and DolbyVision HDR content that rendered in a green and purple hue that many of you will be familiar with.
+
+mpv-synth is a Windows media player built on [mpv](https://github.com/mpv-player/mpv), with frame interpolation, automatic HDR colour management, a filmstrip timeline, OpenSubtitles integration and one-click browser streaming. A small companion app installs it, keeps it up to date and lets you change every setting without ever opening a text file.
 
 It is free, with no premium tier, no ads and no feature gates.
 
@@ -52,7 +54,7 @@ mpv is one of the most capable media engines there is, and it has always had a r
 
 | | |
 |---|---|
-| **Frame interpolation** | A full VapourSynth pipeline. Match your display's refresh rate, stick to 60 fps, or push 144. Switch it on automatically by video resolution, or pick a frame rate per file from the right-click menu. |
+| **Frame interpolation** | A full VapourSynth pipeline. Match your display's refresh rate, stick to 60 fps, or push 240. Switch it on automatically by video resolution, or pick a frame rate per file from the right-click menu. |
 | **Automatic colour management** | `icc-detect` reads the colour space and HDR metadata of every file. HDR passes through on capable displays and is tone-mapped correctly on SDR ones. No more green and purple Dolby Vision files. |
 | **Filmstrip timeline** | Up to 150 thumbnails composited into the seek bar, so you can see where the scenes are. Hover for a frame-accurate preview. |
 | **Auto-advance and resume** | When a video ends, the next file in the folder starts. Quit mid-file and it resumes where you stopped. |
@@ -185,7 +187,7 @@ All actions are in the right-click menu, with their keyboard shortcuts shown alo
 | `Ctrl+i` | Toggle automatic ICC profile detection |
 | ``Alt+` `` | Smooth motion off |
 | `Alt+1` | Smooth motion at the display's native rate |
-| `Alt+2` to `Alt+6` | Smooth motion at 30, 60, 90, 120 and 144 fps |
+| `Alt+2` to `Alt+5` | Smooth motion at 60, 120, 144, and 240 fps |
 | `p` / `Shift+p` | Screenshot / screenshot without subtitles |
 | `e` | Show the current file in Explorer |
 | `t` | Show the statistics overlay |
