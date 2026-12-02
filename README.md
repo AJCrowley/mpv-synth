@@ -57,13 +57,14 @@ mpv is one of the most capable media engines there is, and it has always had a r
 |---|---|
 | **Frame interpolation** | A full VapourSynth pipeline. Match your display's refresh rate, stick to 60 fps, or push 240. Switch it on automatically by video resolution, or pick a frame rate per file from the right-click menu. |
 | **Automatic colour management** | `icc-detect` reads the colour space and HDR metadata of every file. HDR passes through on capable displays and is tone-mapped correctly on SDR ones. No more green and purple Dolby Vision files. |
+| **Night mode audio** | One key (`n`) evens out loud and quiet sound, so dialogue stays clear without explosions or music filling the room. The right-click menu shows a tick while it is on. |
 | **Filmstrip timeline** | Up to 150 thumbnails composited into the seek bar, so you can see where the scenes are. Hover for a frame-accurate preview. |
 | **Auto-advance and resume** | When a video ends, the next file in the folder starts. Quit mid-file and it resumes where you stopped. |
 | **OpenSubtitles integration** | Search and download subtitles from the right-click menu, or let the player fetch them automatically when a video has none in your language. |
 | **Simplified controls** | A minimal control bar with configurable skip buttons, dark and light modes and rounded corners. |
 | **Dynamic right-click menu** | A native Windows menu generated from your key bindings. Add a shortcut and it appears in the menu. |
 | **Installer, updater and settings app** | One app installs everything, keeps it current and edits every setting with the right kind of control for each one. |
-| **21 interface languages** | The app is available in English plus 20 other languages. |
+| **21 interface languages** | The app and the player's right-click menu are available in English plus 20 other languages. |
 
 ---
 
@@ -108,7 +109,7 @@ Once installed, the first tab becomes the update screen.
 
 ![The update screen](docs/images/app-update-dark.png)
 
-It lists every component, the version you have and the newest available: the app itself, the mpv-synth scripts and settings, mpv, yt-dlp, ffmpeg, Deno, VapourSynth with Python, open-svpflow and subliminal. Press **Update** on one row, or **Update all**. Press **Check again** to refresh the list.
+It lists every component, the version you have and the newest available: the app itself, the mpv-synth scripts and settings, mpv, yt-dlp, ffmpeg, Deno, VapourSynth with Python, open-svpflow and subliminal. The optional browser extension is at the bottom of the list, with an **Install** button if you don't have it yet and an **Update** button when a newer version is available. Press **Update** on one row, or **Update all** (which never installs the extension on its own). Press **Check again** to refresh the list.
 
 - The mpv-synth scripts and settings are versioned by the latest commit on this repository, so you get fixes as soon as they are published.
 - If you have changed a setting that an update also changes, the app asks what to do. See [Updating, backups and moving to a new PC](#updating-backups-and-moving-to-a-new-pc).
@@ -147,7 +148,7 @@ Every mpv setting in one place, with a plain-language explanation and the right 
 
 ![Plugin settings](docs/images/app-plugins-light.png)
 
-One page for every plugin's settings: Autoload, Filmstrip, ICC Detect, OpenSubs, Playback speed steps, Recently played, the right-click menu, Simplified OSC, Thumbfast, uosc and VapourSynth. The same Basic, Advanced and Expert levels apply, settings that depend on another setting are greyed out until it is switched on, and lists of values are edited as tags.
+One page for every plugin's settings: Autoload, Filmstrip, ICC Detect, Night mode audio, OpenSubs, Playback speed steps, Recently played, the right-click menu, Simplified OSC, Thumbfast, uosc and VapourSynth. The same Basic, Advanced and Expert levels apply, settings that depend on another setting are greyed out until it is switched on, and lists of values are edited as tags.
 
 ### Light and dark
 
@@ -180,6 +181,7 @@ All actions are in the right-click menu, with their keyboard shortcuts shown alo
 | `\` | Reset playback speed |
 | `-` / `=` | Volume down / up |
 | `m` | Mute |
+| `n` | Night mode: even out loud and quiet sound |
 | `v` | Show or hide subtitles |
 | `Ctrl+v` | Cycle subtitle tracks |
 | `Shift+s` | Browse OpenSubtitles |
@@ -214,6 +216,10 @@ The OpenSubs plugin can fetch subtitles from online providers. Turn on automatic
 
 Frame interpolation creates in-between frames so motion looks smoother. Choose a frame rate from the VapourSynth menu or with `Alt+1` to `Alt+6`, or set up automatic rules in the VapourSynth plugin settings: for example, 60 fps for videos up to 1080p and 30 fps for videos up to 4K. It needs a reasonably powerful PC. If playback stutters, lower the frame rate, lower the resolution limit, or turn it off.
 
+### Night mode
+
+Press `n` (or choose **Audio → Night mode (even out volume)** in the right-click menu) to even out the sound: quiet speech is brought up and sudden loud passages are held back, so you can watch late without turning the volume up and down. The menu entry has a tick while night mode is on, and a short message appears on screen when you switch it. It is off at the start of each session unless you choose otherwise in **Plugins → Night mode audio**, where you can also tune how strongly it works (the analysis window, smoothing, target peak and maximum boost) or turn the feature off.
+
 ### Watching online video
 
 ![Playing a YouTube video](https://mpvsynth.app/screenshot-web.png)
@@ -229,7 +235,7 @@ You never have to touch these, but they are plain text and always available. The
 | File | What it holds |
 |---|---|
 | `portable_config\mpv.conf` | The main player settings |
-| `portable_config\input.conf` | Keyboard and mouse bindings, and the right-click menu |
+| `portable_config\input.conf` | Keyboard and mouse bindings, and the right-click menu. The app installs the version written in its own language (kept in the repository as `input.en.conf`, `input.fr.conf` and so on) |
 | `portable_config\script-opts\*.conf` | One file per plugin, each setting described in a comment above it |
 | `portable_config\script-opts\backups\` | Copies of plugin settings made before the app overwrote them |
 | `mpv-synth-app.json` | The app's own record of what is installed |
@@ -282,10 +288,13 @@ If the window closes before you can read it, the log of the last run is saved to
 
 The extensions are optional. mpv-synth works as a local player without them. They add a "Play in mpv-synth" option to any page with embedded video, in Chrome-family browsers and Firefox.
 
-1. At the end of the install, choose **Set up browser extension** and pick your browser. The app downloads the extension and shows the steps. (To do it by hand, extract `installer\mpv-synth-extension.zip`.)
-2. Inside the `native\` folder, right-click `install.bat` and choose **Run as administrator**. This registers the helper that lets the browser start the player. You only need to do this once, and Python 3 must be installed and on your PATH.
-3. **Chrome, Edge, Brave, Vivaldi:** go to `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and select the `chrome` folder. **Firefox:** go to `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and select `manifest.json` in the `firefox` folder.
-4. Click the mpv-synth icon in the toolbar and check that the mpv location (the folder holding `mpv.exe`) and config location are right. If you installed to the default folder, the pre-filled values are correct.
+1. Open the app, go to the **Update** tab and press **Install** on the **Browser extension** row (or choose **Set up browser extension** at the end of the install). Pick your browser and the app downloads the extension and registers the helper that lets the browser start the player. You don't need to run `install.bat`. (To do it by hand instead, extract `installer\mpv-synth-extension.zip` and run `native\install.bat` as administrator.)
+2. **Chrome, Edge, Brave, Vivaldi:** go to `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and select the `extension\chrome` folder in your install folder. **Firefox:** go to `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and select `manifest.json` in the `extension\firefox` folder.
+3. Click the mpv-synth icon in the toolbar and check that the mpv location (the folder holding `mpv.exe`) and config location are right. If you installed to the default folder, the pre-filled values are correct.
+
+**Updating.** When a newer extension is available the Update tab shows **Update** on its row, including for an extension you installed earlier or with the script install. The app replaces the files where they are, so afterwards you only need to reload the extension: press the reload button on its card in `chrome://extensions`, or load the temporary add-on again in Firefox.
+
+**The browser says "Error when communicating with the native messaging host".** The helper needs Python 3. It uses the Python that comes with VapourSynth when that is installed, otherwise Python from python.org (tick *Add Python to PATH*). Run `extension\native\mpv_synth_host.bat --selftest` in a command prompt to see which one it finds. Its log is `mpv_synth_host.log`, beside the script or in `%LOCALAPPDATA%\mpv-synth`.
 
 ---
 
