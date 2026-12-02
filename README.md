@@ -109,7 +109,7 @@ Once installed, the first tab becomes the update screen.
 
 ![The update screen](docs/images/app-update-dark.png)
 
-It lists every component, the version you have and the newest available: the app itself, the mpv-synth scripts and settings, mpv, yt-dlp, ffmpeg, Deno, VapourSynth with Python, open-svpflow and subliminal. The optional browser extension is at the bottom of the list, with an **Install** button if you don't have it yet and an **Update** button when a newer version is available. Press **Update** on one row, or **Update all** (which never installs the extension on its own). Press **Check again** to refresh the list.
+It lists every component, the version you have and the newest available: the app itself, the mpv-synth scripts and settings, mpv, yt-dlp, ffmpeg, Deno, the portable Python, VapourSynth, open-svpflow and subliminal. Python is installed by default because VapourSynth, subtitle downloads (subliminal) and the browser extension depend on it, and it updates on its own row. The optional browser extension is at the bottom of the list, with an **Install** button if you don't have it yet and an **Update** button when a newer version is available. Press **Update** on one row, or **Update all** (which never installs the extension on its own). Press **Check again** to refresh the list.
 
 - The mpv-synth scripts and settings are versioned by the latest commit on this repository, so you get fixes as soon as they are published.
 - If you have changed a setting that an update also changes, the app asks what to do. See [Updating, backups and moving to a new PC](#updating-backups-and-moving-to-a-new-pc).
