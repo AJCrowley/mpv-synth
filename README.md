@@ -294,7 +294,7 @@ The extensions are optional. mpv-synth works as a local player without them. The
 
 **Updating.** When a newer extension is available the Update tab shows **Update** on its row, including for an extension you installed earlier or with the script install. The app replaces the files where they are, so afterwards you only need to reload the extension: press the reload button on its card in `chrome://extensions`, or load the temporary add-on again in Firefox.
 
-**The browser says "Error when communicating with the native messaging host".** The helper needs Python 3. It uses the Python that comes with VapourSynth when that is installed, otherwise Python from python.org (tick *Add Python to PATH*). Run `extension\native\mpv_synth_host.bat --selftest` in a command prompt to see which one it finds. Its log is `mpv_synth_host.log`, beside the script or in `%LOCALAPPDATA%\mpv-synth`.
+**The browser says "Error when communicating with the native messaging host".** The helper is a small program, `extension\native\mpv-synth-host.exe`, that the app installs and registers for you, so nothing else needs installing. If the error appears, press **Update** on the extension row to reinstall it, then run `mpv-synth-host.exe --selftest` in a command prompt to confirm it starts. Its log is `%LOCALAPPDATA%\mpv-synth\mpv_synth_host.log`. (A script install without the app uses a Python helper instead and needs Python 3 on your PATH.)
 
 ---
 
@@ -307,6 +307,8 @@ The extensions are optional. mpv-synth works as a local player without them. The
 **Smooth motion does nothing, or the player reports a VapourSynth error.** Open the Update tab. If VapourSynth shows an update, apply it: that also installs the Microsoft Visual C++ runtime it needs on a clean Windows install.
 
 **The update tab says it couldn't check for updates.** Press **Check again**. If you are offline, reconnect and retry.
+
+**Windows Security quarantined mpv-synth or reported it as a threat.** The app installs software, registers file types and updates itself, which can look suspicious to antivirus programs, so occasional false alarms happen. In Windows Security open **Virus & threat protection → Protection history**, choose the item and then **Actions → Restore** (and **Allow on device** if it appears), then run the app again. You can also report it as a false positive at https://www.microsoft.com/wdsi/filesubmission, which helps clear it for everyone. Everything the app downloads comes from the projects' own release pages.
 
 **The installer asks for administrator permission and nothing happens.** The install writes to Program Files and registers the player with Windows, so it needs the permission. Accept the prompt. If you declined it, run the app again.
 
