@@ -11,6 +11,13 @@ local CURRENT_PATH_FILE  = mp.command_native({"expand-path", "~~/"}) .. "/Vapour
 -- the .vpy merges this over its built-in defaults, so a key omitted here
 -- (or an old conf) keeps the .vpy's default.
 local PARAMS_FILE        = mp.command_native({"expand-path", "~~/"}) .. "/VapourSynth/vapoursynth_params.json"
+-- Files whose rate was chosen as "Native" (the display's refresh rate), one path per line. The fps
+-- store above only holds the resulting number, so this is what lets the menu tick "Native" rather
+-- than the number it resolved to. Only this script reads it.
+local NATIVE_FILE        = mp.command_native({"expand-path", "~~/"}) .. "/VapourSynth/vapoursynth_native.txt"
+-- Tells the right-click menu what is selected: "off", "native", or the frame rate as text ("60").
+-- The VapourSynth entries in input.conf read it (#@state=...) to show a tick.
+local MODE_PROP          = "user-data/vapoursynth-fps"
 local BUFFERED_FRAMES    = 6
 local VS_FILTER          = "vapoursynth=~~/VapourSynth/vapoursynth.vpy:buffered-frames=" .. BUFFERED_FRAMES
 
@@ -186,6 +193,31 @@ local function write_prefs(prefs)
     f:close()
 end
 
+local function read_native()
+    local set = {}
+    local f = io.open(NATIVE_FILE, "r")
+    if not f then return set end
+    for line in f:lines() do
+        if line ~= "" then set[line] = true end
+    end
+    f:close()
+    return set
+end
+
+-- Only files that still have a frame rate saved are kept, in step with the prefs file.
+local function write_native(set, prefs)
+    local f = io.open(NATIVE_FILE, "w")
+    if not f then return end
+    for path in pairs(set) do
+        if prefs[path] then f:write(path .. "\n") end
+    end
+    f:close()
+end
+
+local function publish_mode(mode)
+    mp.set_property_native(MODE_PROP, mode)
+end
+
 -- ---------------------------------------------------------------------------
 -- Current path file: tells the .vpy which file is playing right now.
 -- Written at start-file so it's in place before watch-later restores the vf chain.
@@ -316,10 +348,13 @@ if options.enabled then
         local prefs = read_prefs()
         local fps = prefs[path]
         if fps and fps > 0 then
+            publish_mode(read_native()[path] and "native" or tostring(fps))
             mp.msg.info("Restoring VapourSynth FPS " .. fps .. " for: " .. path)
             mp.add_timeout(0.5, function()
                 apply_fps(fps)
             end)
+        else
+            publish_mode("off")
         end
     end)
 
@@ -327,6 +362,7 @@ if options.enabled then
     mp.register_event("end-file", function()
         mp.commandv("vf", "remove", VS_FILTER)
         set_current_path(nil)
+        publish_mode("off")
     end)
 
     -- ---------------------------------------------------------------------------
@@ -351,15 +387,28 @@ if options.enabled then
         end
 
         local prefs = read_prefs()
+        local native = read_native()
+        local mode
         if fps > 0 then
             prefs[path] = fps
+            if tostring(fps_str):lower() == "native" then
+                native[path] = true
+                mode = "native"
+            else
+                native[path] = nil
+                mode = tostring(fps)
+            end
             mp.msg.info("Saved VapourSynth FPS " .. fps .. " for: " .. path)
         else
             prefs[path] = nil
+            native[path] = nil
+            mode = "off"
             mp.msg.info("Cleared VapourSynth FPS for: " .. path)
         end
         write_prefs(prefs)
+        write_native(native, prefs)
         write_params()
+        publish_mode(mode)
         apply_fps(fps)
     end)
 
