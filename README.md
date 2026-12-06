@@ -222,7 +222,7 @@ Press `n` (or choose **Audio → Night mode (even out volume)** in the right-cli
 
 ### Watching online video
 
-![Playing a YouTube video](https://mpvsynth.app/screenshot-web.png)
+![Playing a YouTube video](screenshot-web.png)
 
 Open a link from YouTube, Twitch and many other sites and mpv-synth plays it through yt-dlp. The optional [browser extensions](#browser-extensions) add a "Play in mpv-synth" option to web pages.
 
