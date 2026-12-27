@@ -8,6 +8,7 @@
 <p align="center"><b>NB: New GUI cannot be obtained by cloning repo, it must be downloaded from the <a href="https://github.com/AJCrowley/mpv-synth/releases/latest/">releases tab</a>.</b></p>
 <p align="center">
   <a href="https://mpvsynth.app">Website</a> ·
+  <a href="https://www.reddit.com/r/mpvsynth/">r/mpvsynth</a> .
   <a href="https://github.com/AJCrowley/mpv-synth/releases/latest">Download</a> ·
   <a href="manual.pdf">User manual (PDF)</a> ·
   <a href="https://github.com/AJCrowley/mpv-synth/issues">Report a problem</a>
