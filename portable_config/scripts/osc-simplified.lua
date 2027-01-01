@@ -730,7 +730,9 @@ local function render_elements(master_ass)
     for n, element in ipairs(elements) do
         local style_ass = assdraw.ass_new()
         style_ass:merge(element.style_ass)
-        ass_append_alpha(style_ass, element.layout.alpha)
+        -- a slider's own style is only used for the chapter marks
+        ass_append_alpha(style_ass, element.type == "slider" and element.layout.slider.mark_alpha
+                                    or element.layout.alpha)
 
         if element.eventresponder and state.active_element == n then
             if element.eventresponder.render then
@@ -793,7 +795,7 @@ local function add_layout(name)
     local element = elements[name]
     local lo = {layer = 50, alpha = {0, 255, 255, 255}}
     if element.type == "slider" then
-        lo.slider = {mark_size = 4, tooltip_style = "", alpha = {0, 255, 88, 255}}
+        lo.slider = {mark_size = 4, mark_alpha = lo.alpha, tooltip_style = "", alpha = {0, 255, 88, 255}}
     elseif element.type == "box" then
         lo.box = {radius = 0}
     end
@@ -859,27 +861,31 @@ local function box_layout()
     lo.box.radius = user_opts.box_radius
 
     -- button row: prev, skip back, play/pause, skip forward, next
+    local buttons_alpha = limit_range(0, 255, user_opts.buttons_alpha)  -- also for marks and timecodes
     local rowY, dist, size = posY - offY + 8, 32, 21
     for i, name in ipairs({"playlist_prev", "skip_backward", "play_pause", "skip_forward", "playlist_next"}) do
         lo = add_layout(name)
         lo.geometry = {x = posX + (i - 3) * dist, y = rowY, an = 5, w = size, h = size}
         lo.style = osc_styles.bigButtons
-        lo.alpha[1] = limit_range(0, 255, user_opts.buttons_alpha)
+        lo.alpha[1] = buttons_alpha
     end
 
     lo = add_layout("seekbar")
     lo.geometry = {x = posX, y = posY + offY - 17.5 + shrink, an = 5, w = offX * 2, h = 5}
     lo.style = osc_styles.timecodes
     lo.slider.tooltip_style = osc_styles.timePosBar
+    lo.slider.mark_alpha = {buttons_alpha, 255, 255, 255}
 
     local bottomY = posY + offY - 1
     lo = add_layout("tc_left")
     lo.geometry = {x = posX - offX, y = bottomY, an = 4, w = 55, h = 8}
     lo.style = osc_styles.timecodes
+    lo.alpha[1] = buttons_alpha
 
     lo = add_layout("tc_right")
     lo.geometry = {x = posX + offX, y = bottomY, an = 6, w = 55, h = 8}
     lo.style = osc_styles.timecodes
+    lo.alpha[1] = buttons_alpha
 end
 
 local function bind_mouse_buttons(name)
