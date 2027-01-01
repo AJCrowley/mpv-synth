@@ -24,16 +24,6 @@ if not exist "%mpv_path%" call :die "mpv.exe not found"
 set icon_path=%~dp0mpv-icon.ico
 if not exist "%icon_path%" call :die "mpv-icon.ico not found"
 
-:: Register VapourSynth location in user PATH variable
-set "PathToAdd=%cd%\portable_config\VapourSynth"
-
-for /f "tokens=2*" %%A in ('reg query HKCU\Environment /v Path 2^>nul') do set "CurrentPath=%%B"
-
-echo %CurrentPath% | find /i "%PathToAdd%" >nul
-if errorlevel 1 (
-    setx Path "%CurrentPath%;%PathToAdd%"
-)
-
 :: Register mpv.exe under the "App Paths" key, so it can be found by
 :: ShellExecute, the run command, the start menu, etc.
 set app_paths_key=HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\mpv.exe

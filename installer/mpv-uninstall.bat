@@ -10,19 +10,11 @@ call :ensure_admin
 cd /D %~dp0\..
 
 :: -------------------------------
-:: Remove VapourSynth from PATH
+:: Remove VapourSynth from PATH and the variables that point to it (through the
+:: registry: setx would cut a long PATH off at 1024 characters)
 :: -------------------------------
-set "PathToRemove=%cd%\portable_config\VapourSynth"
-
-for /f "tokens=2*" %%A in ('reg query HKCU\Environment /v Path 2^>nul') do set "CurrentPath=%%B"
-
-echo !CurrentPath! | find /i "%PathToRemove%" >nul
-if not errorlevel 1 (
-    set "NewPath=!CurrentPath:%PathToRemove%;=!"
-    if "!NewPath!" == "!CurrentPath!" set "NewPath=!CurrentPath:;%PathToRemove%=!"
-    setx Path "!NewPath!" >nul
-    echo Removed VapourSynth from PATH
-)
+set "MPVS_VS=%cd%\portable_config\VapourSynth"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$d = $env:MPVS_VS; $ours = $d, ($d + '\Lib\site-packages\vapoursynth'); foreach ($k in [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $true), [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey('SYSTEM\CurrentControlSet\Control\Session Manager\Environment', $true)) { $old = [string]$k.GetValue('Path', '', 'DoNotExpandEnvironmentNames'); $new = ($old -split ';' | Where-Object { $ours -notcontains $_.Trim().TrimEnd('\') }) -join ';'; if ($new -ne $old) { $k.SetValue('Path', $new, $k.GetValueKind('Path')); 'Removed VapourSynth from PATH' } }; foreach ($scope in 'User', 'Machine') { foreach ($name in 'VSSCRIPT_PATH', 'VSSCRIPT_DLL') { if (([string][Environment]::GetEnvironmentVariable($name, $scope)).StartsWith($d + '\')) { [Environment]::SetEnvironmentVariable($name, $null, $scope) } } }"
 
 :: -------------------------------
 :: Remove App Paths
@@ -87,7 +79,7 @@ for /f "usebackq delims=" %%k in (`reg query "%classes_root_key%" /f "io.mpv." /
 :: -------------------------------
 :: Remove Registry Versioning Info
 :: -------------------------------
-reg delete "HKLM\SOFTWARE\mpv-synth" /f
+reg delete "HKLM\SOFTWARE\mpv-synth" /f >nul 2>&1
 
 :: -------------------------------
 :: Remove Start Menu shortcut

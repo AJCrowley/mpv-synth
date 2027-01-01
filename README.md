@@ -61,7 +61,7 @@ mpv is one of the most capable media engines there is, and it has always had a r
 | **Filmstrip timeline** | Up to 150 thumbnails composited into the seek bar, so you can see where the scenes are. Hover for a frame-accurate preview. |
 | **Auto-advance and resume** | When a video ends, the next file in the folder starts. Quit mid-file and it resumes where you stopped. |
 | **OpenSubtitles integration** | Search and download subtitles from the right-click menu, or let the player fetch them automatically when a video has none in your language. |
-| **Simplified controls** | A minimal control bar with configurable skip buttons, dark and light modes and rounded corners. |
+| **Simplified controls** | A minimal control box that blurs the video behind it like frosted glass, with configurable skip buttons, a timeline in your Windows accent colour, chapter marks, and dark and light modes. |
 | **Dynamic right-click menu** | A native Windows menu generated from your key bindings. Add a shortcut and it appears in the menu. |
 | **Installer, updater and settings app** | One app installs everything, keeps it current and edits every setting with the right kind of control for each one. |
 | **21 interface languages** | The app and the player's right-click menu are available in English plus 20 other languages. |
@@ -113,6 +113,7 @@ It lists every component, the version you have and the newest available: the app
 
 - The mpv-synth scripts and settings are versioned by the latest commit on this repository, so you get fixes as soon as they are published.
 - If you have changed a setting that an update also changes, the app asks what to do. See [Updating, backups and moving to a new PC](#updating-backups-and-moving-to-a-new-pc).
+- Each time it opens, the app also checks that subtitle downloads (subliminal) will work in the player, and repairs them if they won't.
 - **Export config** and **Import config** are at the top, and **Uninstall** is at the bottom.
 - If the install was already there when the app first ran (for example when moving over from the script-based install), the app offers a one-time prompt to create the Start Menu and desktop shortcuts and file associations.
 
@@ -191,6 +192,7 @@ All actions are in the right-click menu, with their keyboard shortcuts shown alo
 | ``Alt+` `` | Smooth motion off |
 | `Alt+1` | Smooth motion at the display's native rate |
 | `Alt+2` to `Alt+5` | Smooth motion at 60, 120, 144, and 240 fps |
+| `1` / `2` / `3` / `4` | Raise contrast / brightness / gamma / saturation. Hold `Shift` to lower it |
 | `p` / `Shift+p` | Screenshot / screenshot without subtitles |
 | `e` | Show the current file in Explorer |
 | `t` | Show the statistics overlay |
@@ -202,11 +204,23 @@ All actions are in the right-click menu, with their keyboard shortcuts shown alo
 
 Key names are case-sensitive: `U` means Shift+u.
 
-### Subtitles
+### On-screen controls
 
 ![Timeline and controls](https://mpvsynth.app/screenshot-timeline.png)
 
+Move the mouse to show the control box: previous and next file, skip back and forward, play/pause and the timeline. The small diamonds under the timeline mark the chapters. Hover over the timeline to see the time at that point, click to jump there, or right-click to jump to the nearest chapter.
+
+Change how it looks in **Plugins → Simplified OSC**:
+
+- **Blur behind the box** blurs the video behind the controls. Change its strength, or turn it off if playback stutters while the controls are showing. It needs the *Quality* picture mode; in *Performance* mode the box is see-through without the blur.
+- **Box transparency** and **Button transparency** set how much of the video shows through.
+- The **Timeline** section sets the height and colours of the bar, the look of the knob and the distance to the chapter marks. The part already played uses your Windows accent colour, or a colour you choose.
+
+### Subtitles
+
 Your language is set during install and can be changed in the **mpv-synth** tab (`alang` for audio, `slang` for subtitles). With the default settings, a video in your language shows only forced subtitles (the ones for foreign-language parts), and a video in another language shows full subtitles in yours. The `subs-with-matching-audio` and `subs-fallback-forced` settings control this.
+
+**Subtitle size**, **Subtitle scale** and **Subtitle colour** (with an opacity slider) are in the Subtitles section of the same tab, at the Basic level. While a video is playing, `f` and `F` make subtitles smaller and larger.
 
 The OpenSubs plugin can fetch subtitles from online providers. Turn on automatic download in the install screen or the Plugins tab, or use the Subtitle menu to browse and pick from a list.
 
@@ -214,7 +228,7 @@ The OpenSubs plugin can fetch subtitles from online providers. Turn on automatic
 
 ![Statistics overlay showing interpolation at 240 fps](https://mpvsynth.app/screenshot-stats.png)
 
-Frame interpolation creates in-between frames so motion looks smoother. Choose a frame rate from the VapourSynth menu or with `Alt+1` to `Alt+6`, or set up automatic rules in the VapourSynth plugin settings: for example, 60 fps for videos up to 1080p and 30 fps for videos up to 4K. It needs a reasonably powerful PC. If playback stutters, lower the frame rate, lower the resolution limit, or turn it off.
+Frame interpolation creates in-between frames so motion looks smoother. Choose a frame rate from the VapourSynth menu or with `Alt+1` to `Alt+5`, or set up automatic rules in the VapourSynth plugin settings: for example, 60 fps for videos up to 1080p and 30 fps for videos up to 4K. It needs a reasonably powerful PC. If playback stutters, lower the frame rate, lower the resolution limit, or turn it off.
 
 ### Night mode
 
@@ -273,12 +287,12 @@ The app can also update everything silently: run `mpv-synth.exe --auto` and it u
 
 ## Script-based install
 
-The app is the recommended way to install, but the original script-based install is still maintained for people who prefer it. It uses the same files and the same settings.
+The app is the recommended way to install and the only one that updates mpv-synth itself. The scripts are there for people who prefer to install straight from the source download: they install everything the player needs and can keep that software current.
 
 1. Download **Source code (zip)** from the [latest release](https://github.com/AJCrowley/mpv-synth/releases/latest) and extract the whole zip where you want the install to live (`C:\Program Files\mpv-synth` is recommended). Don't run `INSTALL.BAT` from inside the zip.
-2. Run `INSTALL.BAT` and accept the administrator prompt. It downloads mpv, ffmpeg, yt-dlp and VapourSynth, registers file associations and creates the Start Menu and AutoPlay entries.
+2. Run `INSTALL.BAT` and accept the administrator prompt. It downloads mpv, ffmpeg, yt-dlp, Deno, VapourSynth (with its own portable Python), SVPflow and subliminal, registers file associations and creates the Start Menu and AutoPlay entries. It asks no questions, and deletes itself once everything is installed. If a download fails it stays, so you can run it again.
 3. Edit `portable_config\mpv.conf` to set your language (`alang`, `slang`) and any other settings.
-4. Run `updater.bat` at any time to update everything.
+4. Run `updater.bat` (or press `U` in the player) at any time to update mpv and that support software. It doesn't change mpv-synth's own scripts and settings; to update those, use the app.
 
 If the window closes before you can read it, the log of the last run is saved to `%TEMP%\mpv-synth-updater.log`. If you later switch to the app, run it in the same folder: it recognises the existing install and offers to finish setting up shortcuts.
 
@@ -294,7 +308,7 @@ The extensions are optional. mpv-synth works as a local player without them. The
 
 **Updating.** When a newer extension is available the Update tab shows **Update** on its row, including for an extension you installed earlier or with the script install. The app replaces the files where they are, so afterwards you only need to reload the extension: press the reload button on its card in `chrome://extensions`, or load the temporary add-on again in Firefox.
 
-**The browser says "Error when communicating with the native messaging host".** The helper is a small program, `extension\native\mpv-synth-host.exe`, that the app installs and registers for you, so nothing else needs installing. If the error appears, press **Update** on the extension row to reinstall it, then run `mpv-synth-host.exe --selftest` in a command prompt to confirm it starts. Its log is `%LOCALAPPDATA%\mpv-synth\mpv_synth_host.log`. (A script install without the app uses a Python helper instead and needs Python 3 on your PATH.)
+**The browser says "Error when communicating with the native messaging host".** The helper is a small program, `extension\native\mpv-synth-host.exe`, that the app installs and registers for you, so nothing else needs installing. If the error appears, press **Update** on the extension row to reinstall it, then run `mpv-synth-host.exe --selftest` in a command prompt to confirm it starts. Its log is `%LOCALAPPDATA%\mpv-synth\mpv_synth_host.log`. (A script install without the app uses a Python helper instead, which runs on the portable Python that comes with VapourSynth.)
 
 ---
 
@@ -305,6 +319,8 @@ The extensions are optional. mpv-synth works as a local player without them. The
 **Playback stutters, especially at 4K.** Open the **mpv-synth** tab and switch the picture mode to **Performance**. Check that hardware decoding is on (`hwdec`), and turn smooth motion off for large videos. Press `t` while playing and look for `d3d11va` next to the decoder to confirm hardware decoding is working.
 
 **Smooth motion does nothing, or the player reports a VapourSynth error.** Open the Update tab. If VapourSynth shows an update, apply it: that also installs the Microsoft Visual C++ runtime it needs on a clean Windows install.
+
+**Subtitle downloads don't work.** Close the player and open the app. It checks that the subtitle downloader (subliminal) can start, and repairs it if it can't. If it still needs attention, the **subliminal** row on the Update tab shows an update: press **Update**.
 
 **The update tab says it couldn't check for updates.** Press **Check again**. If you are offline, reconnect and retry.
 

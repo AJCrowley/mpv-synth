@@ -13,19 +13,33 @@
 
 local assdraw = require "mp.assdraw"
 local msg     = require "mp.msg"
+local utils   = require "mp.utils"
 
 local user_opts = {
     enabled                = true,
     light_mode             = false,
-    border                 = true,
+    border                 = false,
     scale                  = 1,
     box_width              = 200,
-    box_height             = 55,
+    box_height             = 60,
     box_padding            = 8,
     box_radius             = 10,
-    boxalpha               = 80,
-    seek_bar_radius        = 2,
+    boxalpha               = 160,
+    blur                   = true,
+    blur_strength          = 12,
+    seek_bar_height        = 8,
+    seek_bar_radius        = 0,
+    seek_bar_color_top     = "#000000",
+    seek_bar_color_bottom  = "#131313",
+    seek_bar_accent_fill   = true,
+    seek_bar_fill_color    = "#2E7DE2",
     seek_bar_knob_radius   = 6,
+    seek_bar_knob_color    = "#FBFBFB",
+    seek_bar_knob_edge_color = "#878787",
+    seek_bar_knob_light_top   = 7,
+    seek_bar_knob_light_right = 7,
+    seek_bar_knob_light_angle = 45,
+    chapter_mark_gap       = 6,
     valign                 = 0.8,
     halign                 = 0,
     showwindowed           = true,
@@ -47,6 +61,7 @@ local user_opts = {
     tooltipborder          = 1,
     background_color       = "#111111",
     buttons_color          = "#FFFFFF",
+    buttons_alpha          = 120,
     timecode_color         = "#FFFFFF",
     time_pos_color         = "#FFFFFF",
     time_pos_outline_color = "#000000",
@@ -121,12 +136,14 @@ local state = {
     tick_timer = nil,
     tick_last_time = 0,
     hide_timer = nil,
-    cache_state = nil,
     idle = false,
     enabled = true,
     input_enabled = true,
     showhide_enabled = false,
     osd = mp.create_osd_overlay("ass-events"),
+    blur_loaded = nil,              -- blur shader is in glsl-shaders (nil: not checked yet)
+    blur_missing = false,           -- blur shader isn't installed
+    blur_alpha = 0,                 -- blur opacity last sent
     chapter_list = {},
     visibility_modes = {},
 }
@@ -139,7 +156,32 @@ local function ass_color(hex)  -- "#RRGGBB" -> "BBGGRR"
     return hex:sub(6, 7) .. hex:sub(4, 5) .. hex:sub(2, 3)
 end
 
+-- The Windows accent colour as "#RRGGBB", or nil if it can't be read.
+local read_accent_color
+do
+    local ok, ffi = pcall(require, "ffi")
+    local advapi = ok and ffi.os == "Windows" and pcall(ffi.cdef, [[
+        long RegGetValueA(void *key, const char *subkey, const char *value, unsigned long flags,
+                          unsigned long *type, void *data, unsigned long *size);
+    ]]) and ffi.load("advapi32")
+    read_accent_color = function()
+        if not advapi then return nil end
+        local HKEY_CURRENT_USER = ffi.cast("void *", ffi.cast("intptr_t", ffi.cast("int32_t", 0x80000001)))
+        local RRF_RT_REG_DWORD = 0x10
+        local value, size = ffi.new("unsigned long[1]"), ffi.new("unsigned long[1]", 4)
+        if advapi.RegGetValueA(HKEY_CURRENT_USER, "Software\\Microsoft\\Windows\\DWM", "AccentColor",
+                               RRF_RT_REG_DWORD, nil, value, size) ~= 0 then
+            return nil
+        end
+        local abgr = tonumber(value[0])
+        return string.format("#%02X%02X%02X", abgr % 256, math.floor(abgr / 256) % 256,
+                             math.floor(abgr / 65536) % 256)
+    end
+end
+
 local function set_osc_styles()
+    state.fill_color = user_opts.seek_bar_accent_fill and read_accent_color() or user_opts.seek_bar_fill_color
+
     local light    = user_opts.light_mode
     local buttons  = light and "000000" or ass_color(user_opts.buttons_color)
     local timecode = light and "000000" or ass_color(user_opts.timecode_color)
@@ -167,7 +209,98 @@ local function kill_animation()
     state.anistart, state.animation, state.anitype = nil, nil, nil
 end
 
+--
+-- Background blur
+--
+-- shaders/osc-blur.glsl blurs the video behind the box. It gets the box's geometry and fade here,
+-- right before each update of the overlay, so the two change together.
+--
+
+local BLUR_SHADER = "~~/shaders/osc-blur.glsl"
+local BLUR_BORDER = 2       -- \bord of the box style, in virtual coordinates
+local BLUR_TEXEL_SIGMA = 4  -- blur strength in the shrunken texture; the shader samples 3 sigma
+
+-- Adds the shader to the ones in use (again, if something else has reset the list).
+local function blur_load()
+    if state.blur_loaded == nil then
+        local path = mp.command_native({"expand-path", BLUR_SHADER})
+        state.blur_loaded = false
+        state.blur_missing = utils.file_info(path) == nil
+        if state.blur_missing then msg.warn("No background blur: " .. path .. " is missing") end
+    end
+    if not state.blur_loaded and not state.blur_missing then
+        mp.commandv("change-list", "glsl-shaders", "append", BLUR_SHADER)
+        state.blur_loaded = true
+    end
+    return state.blur_loaded
+end
+
+-- keeps parameters the user set for other shaders
+local function blur_set_geometry(params)
+    local opts = mp.get_property_native("glsl-shader-opts") or {}
+    local changed = false
+    for k, v in pairs(params) do
+        k, v = "osc-blur/" .. k, string.format("%.4f", v)
+        if opts[k] ~= v then opts[k], changed = v, true end
+    end
+    if changed then mp.set_property_native("glsl-shader-opts", opts) end
+end
+
+-- Returns the opacity the blur should have, after updating its geometry.
+local function blur_update(visible)
+    -- shader parameters need vo=gpu-next
+    if not visible or not user_opts.blur or user_opts.boxalpha <= 0 or user_opts.blur_strength <= 0
+       or mp.get_property("current-vo") ~= "gpu-next" then
+        return 0
+    end
+
+    local box = osc_param.box
+    local dim = mp.get_property_native("osd-dimensions")
+    local fade = 1 - (state.animation or 0) / 255
+    if not box or not dim or dim.w <= 0 or dim.h <= 0 then return 0 end
+
+    -- box in window pixels, including its border
+    -- (the overlay's resolution is cut to whole numbers when it's drawn)
+    local sx, sy = dim.w / math.floor(osc_param.playresx), dim.h / math.floor(osc_param.playresy)
+    local b = user_opts.border and BLUR_BORDER or 0
+    local w, h = (box.x2 - box.x1 + 2 * b) * sx, (box.y2 - box.y1 + 2 * b) * sy
+    -- relative to the visible part of the video
+    local ml, mt = math.max(dim.ml, 0), math.max(dim.mt, 0)
+    local mr, mb = math.max(dim.mr, 0), math.max(dim.mb, 0)
+    local x, y = (box.x1 - b) * sx - ml, (box.y1 - b) * sy - mt
+    local vw, vh = dim.w - ml - mr, dim.h - mt - mb
+    local bar_x, bar_y = ml + mr > 0 and 1 or 0, mt + mb > 0 and 1 or 0
+
+    -- a rotated video is only turned (not yet mirrored into place) where the shader runs
+    local rotate = mp.get_property_number("video-out-params/rotate", 0) % 360
+    if rotate == 90 or rotate == 180 then x = vw - x - w end
+    if rotate == 270 or rotate == 180 then y = vh - y - h end
+
+    local sigma = math.max(user_opts.blur_strength * sy, 0.5)
+    local shrink = math.max(sigma / BLUR_TEXEL_SIGMA, 1)
+    local pad = 3 * sigma
+    blur_set_geometry({
+        ob_vw = vw, ob_vh = vh, ob_x = x, ob_y = y, ob_w = w, ob_h = h,
+        ob_radius = math.min(box.radius > 0 and (box.radius + b) * sy or 0, w / 2, h / 2),
+        ob_sigma = sigma / shrink, ob_pad = pad,
+        ob_tw = math.ceil((w + 2 * pad) / shrink), ob_th = math.ceil((h + 2 * pad) / shrink),
+        ob_bar_x = bar_x, ob_bar_y = bar_y,
+    })
+    return blur_load() and fade or 0
+end
+
+-- Doesn't wait for the change to be made, so that the overlay update sent right after this is carried
+-- out together with it and no frame shows one without the other.
+local function blur_set_alpha(alpha)
+    if alpha == state.blur_alpha then return end
+    state.blur_alpha = alpha
+    mp.command_native_async({"change-list", "glsl-shader-opts", "append",
+                             string.format("osc-blur/ob_alpha=%.4f", alpha)}, function() end)
+end
+
 local function set_osd(res_x, res_y, text, z)
+    -- also when the box itself is unchanged: the video behind it may have moved
+    blur_set_alpha(blur_update(text ~= ""))
     local osd = state.osd
     if osd.res_x == res_x and osd.res_y == res_y and osd.data == text then return end
     osd.res_x, osd.res_y, osd.data, osd.z = res_x, res_y, text, z
@@ -275,10 +408,6 @@ local function get_touchtimeout()
     return state.touchtime + (get_hidetimeout() / 1000) - mp.get_time()
 end
 
-local function cache_enabled()
-    return state.cache_state and #state.cache_state["seekable-ranges"] > 0
-end
-
 local tick
 -- Request a (rate-limited) tick, which re-renders the OSC.
 local function request_tick()
@@ -305,8 +434,182 @@ local function request_init_resize()
 end
 
 local function render_wipe()
+    blur_set_alpha(0)
     state.osd.data = ""  -- lets set_osd update immediately on re-enable
     state.osd:remove()
+end
+
+--
+-- Timeline
+--
+-- ASS has no gradients, so the bar and the knob are drawn as one shape per colour. They're laid out on
+-- whole screen pixels: shapes that meet between pixels would leave faint seams, and overlapping ones
+-- would show through each other while fading. Neighbours only overlap by a sliver, because libass draws
+-- shapes up to 1/16 pixel too small on each side.
+--
+
+local PIXELS_PER_UNIT = 2  -- screen pixels per virtual unit at scale 1; options in pixels refer to this
+local DRAW_SCALE      = 16 -- precision of the drawings: 1/16 pixel (\p5)
+local OVERLAP         = 1 / 8 -- pixels
+local KNOB_COLORS     = 32 -- number of colours in the knob's gradient
+
+local function round(x) return math.floor(x + 0.5) end
+
+local function hex_to_rgb(hex)
+    return tonumber(hex:sub(2, 3), 16), tonumber(hex:sub(4, 5), 16), tonumber(hex:sub(6, 7), 16)
+end
+
+-- colour at t (0..1) between two "#RRGGBB", as "BBGGRR"
+local function mix_color(from, to, t)
+    local r1, g1, b1 = hex_to_rgb(from)
+    local r2, g2, b2 = hex_to_rgb(to)
+    return string.format("%02X%02X%02X", round(b1 + (b2 - b1) * t), round(g1 + (g2 - g1) * t),
+                         round(r1 + (r2 - r1) * t))
+end
+
+-- clockwise outline of a w*h rectangle with rounded corners
+local function rounded_outline(w, h, radius)
+    local points, steps = {}, radius > 0 and 16 or 0
+    for corner, c in ipairs({{w - radius, radius}, {w - radius, h - radius}, {radius, h - radius}, {radius, radius}}) do
+        for i = 0, steps do
+            local a = math.pi / 2 * (corner - 2 + (steps > 0 and i / steps or 0))
+            points[#points + 1] = {c[1] + radius * math.cos(a), c[2] + radius * math.sin(a)}
+        end
+    end
+    return points
+end
+
+-- the part of a convex outline where sign * coordinate <= sign * limit (axis 1: x, 2: y)
+local function cut(points, axis, sign, limit)
+    local out = {}
+    local a = points[#points]
+    for _, b in ipairs(points) do
+        local da, db = sign * (a[axis] - limit), sign * (b[axis] - limit)
+        if (da < 0 and db > 0) or (da > 0 and db < 0) then
+            local t = da / (da - db)
+            out[#out + 1] = {a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t}
+        end
+        if db <= 0 then out[#out + 1] = b end
+        a = b
+    end
+    return out
+end
+
+local function cut_to_rect(points, x0, y0, x1, y1)
+    for _, edge in ipairs({{1, -1, x0}, {1, 1, x1}, {2, -1, y0}, {2, 1, y1}}) do
+        points = cut(points, edge[1], edge[2], edge[3])
+        if #points < 3 then return nil end
+    end
+    return points
+end
+
+local function draw_outline(points)
+    local out = {}
+    for i, p in ipairs(points) do
+        out[i] = string.format("%s%d %d", i == 1 and "m " or i == 2 and "l " or "",
+                               round(p[1] * DRAW_SCALE), round(p[2] * DRAW_SCALE))
+    end
+    return table.concat(out, " ")
+end
+
+-- Shapes ({color, drawing}) of the bar: solid up to split, a gradient from top to bottom after it.
+local function bar_shapes(w, h, radius, split)
+    local outline, shapes = rounded_outline(w, h, radius), {}
+    local done = split > 0 and cut_to_rect(outline, 0, 0, split, h)
+    if done then shapes[1] = {color = ass_color(state.fill_color), draw_outline(done)} end
+    for y = 0, h - 1 do
+        local row = cut_to_rect(outline, split, y - OVERLAP, w, y + 1 + OVERLAP)
+        if row then
+            shapes[#shapes + 1] = {draw_outline(row), color = mix_color(user_opts.seek_bar_color_top,
+                user_opts.seek_bar_color_bottom, h > 1 and y / (h - 1) or 0)}
+        end
+    end
+    return shapes
+end
+
+-- Shapes of the knob: a radial gradient that starts at the light spot and reaches the edge colour
+-- where a line from there, going down and to the left at the given angle, leaves the knob.
+local function knob_shapes(d, unit)
+    local r = d / 2
+    local lx = d - user_opts.seek_bar_knob_light_right * unit
+    local ly = user_opts.seek_bar_knob_light_top * unit
+    local angle = math.rad(user_opts.seek_bar_knob_light_angle)
+    local dx, dy = -math.cos(angle), math.sin(angle)
+    local ox, oy = lx - r, ly - r
+    local along = ox * dx + oy * dy
+    local reach = -along + math.sqrt(math.max(along * along - (ox * ox + oy * oy) + r * r, 0))
+    if reach <= 0 then reach = d end
+
+    local function level_at(x, y)
+        local dist = math.sqrt((x + 0.5 - lx) ^ 2 + (y + 0.5 - ly) ^ 2)
+        return round(math.min(dist / reach, 1) * (KNOB_COLORS - 1))
+    end
+
+    local outline, levels = rounded_outline(d, d, r), {}
+    for y = 0, d - 1 do
+        local x = 0
+        while x < d do
+            local level, start = level_at(x, y), x
+            repeat x = x + 1 until x >= d or level_at(x, y) ~= level
+            local run = cut_to_rect(outline, start - OVERLAP, y - OVERLAP, x + OVERLAP, y + 1 + OVERLAP)
+            if run then
+                levels[level] = levels[level] or {}
+                table.insert(levels[level], draw_outline(run))
+            end
+        end
+    end
+
+    local shapes = {}
+    for level, drawings in pairs(levels) do
+        shapes[#shapes + 1] = {table.concat(drawings, " "), color = mix_color(user_opts.seek_bar_knob_color,
+            user_opts.seek_bar_knob_edge_color, level / (KNOB_COLORS - 1))}
+    end
+    return shapes
+end
+
+local timeline_cache = {}
+-- result of make(...), kept until the arguments or the options change
+local function cached_shapes(name, make, ...)
+    local key = table.concat({...}, " ")
+    local entry = timeline_cache[name]
+    if not entry or entry.key ~= key then
+        entry = {key = key, shapes = make(...)}
+        timeline_cache[name] = entry
+    end
+    return entry.shapes
+end
+
+-- knob_x: position of the knob along the bar in virtual units, nil for none
+local function render_timeline(element, knob_x, ass)
+    local w, h = mp.get_osd_size()
+    if w <= 0 or h <= 0 then return end
+    local geo = element.layout.geometry
+    -- (the overlay's resolution is cut to whole numbers when it's drawn)
+    local sx, sy = w / math.floor(osc_param.playresx), h / math.floor(osc_param.playresy)
+    local unit = sy / PIXELS_PER_UNIT
+
+    local function add(shapes, x, y)
+        for _, shape in ipairs(shapes) do
+            ass:new_event()
+            ass:append(string.format("{\\pos(%.5f,%.5f)\\an7\\blur0\\bord0\\fscx%.6f\\fscy%.6f\\1c&H%s&}",
+                                     x / sx, y / sy, 100 / sx, 100 / sy, shape.color))
+            ass_append_alpha(ass, element.layout.alpha)
+            ass:append("{\\p5}" .. shape[1] .. "{\\p0}")
+        end
+    end
+
+    local bar_x, bar_w = round(element.hitbox.x1 * sx), round(geo.w * sx)
+    local bar_h = math.max(1, round(user_opts.seek_bar_height * unit))
+    local bar_y = round(geo.y * sy - bar_h / 2)
+    local knob_mid = knob_x and round(knob_x * sx)
+    add(cached_shapes("bar", bar_shapes, bar_w, bar_h, math.min(user_opts.seek_bar_radius * sy, bar_h / 2),
+                      knob_mid or 0), bar_x, bar_y)
+
+    if knob_mid then
+        local d = math.max(2, round(2 * user_opts.seek_bar_knob_radius * sy))
+        if (d - bar_h) % 2 ~= 0 then d = d + 1 end  -- so that it can be centred on the bar
+        add(cached_shapes("knob", knob_shapes, d, unit), bar_x + knob_mid - math.floor(d / 2), bar_y + (bar_h - d) / 2)
+    end
 end
 
 --
@@ -341,8 +644,14 @@ local function prepare_elements()
         local style_ass = assdraw.ass_new()
         style_ass:append("{}")  -- makes new_event insert a line break
         style_ass:new_event()
-        style_ass:pos(geo.x, geo.y)
-        style_ass:an(geo.an)
+        if element.type == "slider" then
+            -- the chapter marks; the bar and knob are drawn by render_slider
+            style_ass:pos(x1, geo.y)
+            style_ass:an(7)
+        else
+            style_ass:pos(geo.x, geo.y)
+            style_ass:an(geo.an)
+        end
         style_ass:append(element.layout.style)
         element.style_ass = style_ass
 
@@ -354,32 +663,32 @@ local function prepare_elements()
 
         elseif element.type == "slider" then
             local lo = element.layout.slider
-            local r  = user_opts.seek_bar_radius
             local s  = element.slider
             s.min.ele_pos  = geo.h / 2
             s.max.ele_pos  = geo.w - (geo.h / 2)
             s.min.glob_pos = x1 + s.min.ele_pos
             s.max.glob_pos = x1 + s.max.ele_pos
 
+            -- a diamond below the bar for each chapter
             static_ass:draw_start()
-            -- outline: outer box minus inner "hole"
-            static_ass:round_rect_cw(0, 0, geo.w, geo.h, r)
-            static_ass:round_rect_ccw(lo.border, lo.border, geo.w - lo.border, geo.h - lo.border, r)
-
-            -- chapter marker nibbles, top and bottom
+            local top = (user_opts.seek_bar_height / 2 + user_opts.chapter_mark_gap) / PIXELS_PER_UNIT
+            local half = lo.mark_size / 2
             for _, marker in ipairs(s.markerF()) do
                 if marker > s.min.value and marker < s.max.value then
                     local mx = get_slider_ele_pos_for(element, marker)
-                    static_ass:rect_cw(mx - 1, lo.border, mx + 1, lo.border + lo.gap)
-                    static_ass:rect_cw(mx - 1, geo.h - lo.border - lo.gap, mx + 1, geo.h - lo.border)
+                    static_ass:move_to(mx, top)
+                    static_ass:line_to(mx + half, top + half)
+                    static_ass:line_to(mx, top + 2 * half)
+                    static_ass:line_to(mx - half, top + half)
                 end
             end
+            static_ass:draw_stop()
         end
         element.static_ass = static_ass
 
         -- disabled elements are dimmed and don't respond to input
         if not element.enabled then
-            element.layout.alpha[1] = 136
+            element.layout.alpha[1] = mult_alpha(element.layout.alpha[1], 136)
             element.eventresponder = nil
         end
     end
@@ -389,23 +698,9 @@ local function render_slider(element, elem_ass)
     local lo  = element.layout.slider
     local geo = element.layout.geometry
     local s   = element.slider
-    local mid = geo.h / 2
 
-    -- cached ranges, drawn clockwise so they don't cut a slit out of the knob
-    for _, range in ipairs(s.seekRangesF() or {}) do
-        local x0 = get_slider_ele_pos_for(element, range["start"])
-        local x1 = get_slider_ele_pos_for(element, range["end"])
-        elem_ass:round_rect_cw(x0, mid - 1, x1, mid + 1, 1)
-    end
-
-    -- knob (must be drawn before draw_stop)
     local pos = s.posF()
-    if pos then
-        local x = get_slider_ele_pos_for(element, pos)
-        local r = user_opts.seek_bar_knob_radius
-        elem_ass:round_rect_cw(x - r, mid - r, x + r, mid + r, r)
-    end
-    elem_ass:draw_stop()
+    render_timeline(element, pos and get_slider_ele_pos_for(element, pos), elem_ass)
 
     -- hover tooltip, anchored left/right of the cursor depending on the side
     if mouse_hit(element) then
@@ -418,7 +713,7 @@ local function render_slider(element, elem_ass)
             an, tx = 7, tx + 10
         end
         elem_ass:new_event()
-        elem_ass:pos(tx, element.hitbox.y1 + mid)
+        elem_ass:pos(tx, geo.y + user_opts.seek_bar_height / 2 / PIXELS_PER_UNIT)  -- just below the bar
         elem_ass:an(an)
         elem_ass:append(lo.tooltip_style)
         ass_append_alpha(elem_ass, lo.alpha)
@@ -493,7 +788,7 @@ local function add_layout(name)
     local element = elements[name]
     local lo = {layer = 50, alpha = {0, 255, 255, 255}}
     if element.type == "slider" then
-        lo.slider = {border = 1, gap = 1, tooltip_style = "", alpha = {0, 255, 88, 255}}
+        lo.slider = {mark_size = 4, tooltip_style = "", alpha = {0, 255, 88, 255}}
     elseif element.type == "box" then
         lo.box = {radius = 0}
     end
@@ -516,7 +811,9 @@ local function box_layout()
     local offY = (box_h - 2 * pad) / 2
 
     osc_param.areas = {}
-    add_area("input", get_hitbox_coords(posX, posY, 5, box_w, box_h))
+    local x1, y1, x2, y2 = get_hitbox_coords(posX, posY, 5, box_w, box_h)
+    osc_param.box = {x1 = x1, y1 = y1, x2 = x2, y2 = y2, radius = user_opts.box_radius}
+    add_area("input", x1, y1, x2, y2)
 
     -- show/hide area: from the deadzone edge to the window edge the box is on
     local y0, y1
@@ -545,14 +842,15 @@ local function box_layout()
         lo = add_layout(name)
         lo.geometry = {x = posX + (i - 3) * dist, y = rowY, an = 5, w = size, h = size}
         lo.style = osc_styles.bigButtons
+        lo.alpha[1] = limit_range(0, 255, user_opts.buttons_alpha)
     end
 
     lo = add_layout("seekbar")
-    lo.geometry = {x = posX, y = posY + offY - 10, an = 5, w = offX * 2, h = 5}
+    lo.geometry = {x = posX, y = posY + offY - 17.5, an = 5, w = offX * 2, h = 5}
     lo.style = osc_styles.timecodes
     lo.slider.tooltip_style = osc_styles.timePosBar
 
-    local bottomY = posY + offY + 2
+    local bottomY = posY + offY - 1
     lo = add_layout("tc_left")
     lo.geometry = {x = posX - offX, y = bottomY, an = 4, w = 55, h = 8}
     lo.style = osc_styles.timecodes
@@ -631,18 +929,6 @@ local function osc_init()
     ne.slider.tooltipF = function(pos)
         local duration = mp.get_property_number("duration")
         return (duration and pos) and mp.format_time(duration * pos / 100) or ""
-    end
-    ne.slider.seekRangesF = function()
-        local duration = mp.get_property_number("duration")
-        if not cache_enabled() or not duration or duration <= 0 then return nil end
-        local ranges = {}
-        for _, range in ipairs(state.cache_state["seekable-ranges"]) do
-            ranges[#ranges + 1] = {
-                ["start"] = 100 * range["start"] / duration,
-                ["end"]   = 100 * range["end"] / duration,
-            }
-        end
-        return ranges
     end
     -- dragging: drop duplicate seeks that pile up while seeking
     ne.eventresponder.mouse_move = function(element)
@@ -1019,12 +1305,18 @@ end
 -- Invalid colours fall back to their defaults; unknown modes are dropped.
 local function validate_user_opts()
     for _, key in ipairs({"background_color", "buttons_color", "timecode_color",
-                          "time_pos_color", "time_pos_outline_color", "held_element_color"}) do
+                          "time_pos_color", "time_pos_outline_color", "held_element_color",
+                          "seek_bar_color_top", "seek_bar_color_bottom", "seek_bar_fill_color",
+                          "seek_bar_knob_color", "seek_bar_knob_edge_color"}) do
         if not user_opts[key]:find("^#%x%x%x%x%x%x$") then
             msg.warn(string.format("'%s' is not a valid colour for %s, using %s",
                 user_opts[key], key, defaults[key]))
             user_opts[key] = defaults[key]
         end
+    end
+
+    for _, key in ipairs({"seek_bar_height", "seek_bar_radius", "chapter_mark_gap"}) do
+        user_opts[key] = math.max(user_opts[key], 0)
     end
 
     state.visibility_modes = {}
@@ -1040,6 +1332,7 @@ end
 on_options_changed = function(changed)
     validate_user_opts()
     set_osc_styles()
+    timeline_cache = {}
     if changed.timetotal then state.rightTC_trem = not user_opts.timetotal end
     if changed.timems then state.tc_ms = user_opts.timems end
     set_tick_delay(nil, mp.get_property_number("display-fps"))
@@ -1053,7 +1346,11 @@ end
 --
 
 mp.register_event("shutdown", function() mp.del_property("user-data/osc") end)
-mp.register_event("start-file", request_init)
+mp.register_event("start-file", function()
+    set_osc_styles()  -- the accent colour may have changed
+    timeline_cache = {}
+    request_init()
+end)
 mp.observe_property("track-list", "native", request_init)
 mp.observe_property("playlist-count", "native", request_init)
 mp.observe_property("playlist-pos", "native", request_init)
@@ -1074,15 +1371,18 @@ mp.observe_property("idle-active", "bool", function(_, val)
 end)
 mp.observe_property("display-fps", "number", set_tick_delay)
 mp.observe_property("pause", "bool", request_tick)
-mp.observe_property("demuxer-cache-state", "native", function(_, st)
-    state.cache_state = st
-    request_tick()
-end)
 mp.observe_property("vo-configured", "bool", request_tick)
 mp.observe_property("playback-time", "number", request_tick)
 mp.observe_property("osd-dimensions", "native", request_init_resize)
 mp.observe_property("osd-scale-by-window", "native", request_init_resize)
 mp.observe_property("touch-pos", "native", handle_touch)
+mp.observe_property("glsl-shaders", "native", function(_, list)
+    if not state.blur_loaded then return end
+    state.blur_loaded = false
+    for _, path in ipairs(list or {}) do
+        if path == BLUR_SHADER then state.blur_loaded = true end
+    end
+end)
 
 mp.set_key_bindings({
     {"mouse_move",  function() process_event("mouse_move", nil) end},
