@@ -145,6 +145,7 @@ local state = {
     blur_missing = false,           -- blur shader isn't installed
     blur_alpha = 0,                 -- blur opacity last sent
     chapter_list = {},
+    chapter_marks = true,           -- leave room for chapter marks below the timeline
     visibility_modes = {},
 }
 
@@ -448,6 +449,7 @@ end
 -- shapes up to 1/16 pixel too small on each side.
 --
 
+local NO_MARKS_SHRINK = 5  -- how much lower the box is without chapter marks, in virtual units
 local PIXELS_PER_UNIT = 2  -- screen pixels per virtual unit at scale 1; options in pixels refer to this
 local DRAW_SCALE      = 16 -- precision of the drawings: 1/16 pixel (\p5)
 local OVERLAP         = 1 / 8 -- pixels
@@ -712,8 +714,11 @@ local function render_slider(element, elem_ass)
         else
             an, tx = 7, tx + 10
         end
+        -- just below the bar, or above it when the timecodes are too close
+        local ty = user_opts.seek_bar_height / 2 / PIXELS_PER_UNIT
+        if not state.chapter_marks then an, ty = an - 6, -ty end
         elem_ass:new_event()
-        elem_ass:pos(tx, geo.y + user_opts.seek_bar_height / 2 / PIXELS_PER_UNIT)  -- just below the bar
+        elem_ass:pos(tx, geo.y + ty)
         elem_ass:an(an)
         elem_ass:append(lo.tooltip_style)
         ass_append_alpha(elem_ass, lo.alpha)
@@ -796,6 +801,20 @@ local function add_layout(name)
     return lo
 end
 
+-- Whether the timeline has chapter marks. Keeps its last value while no file is loaded, so that the
+-- box doesn't change size and back between two files with chapters.
+local function update_chapter_marks()
+    if mp.get_property_number("track-list/count", 0) == 0 then return end
+    local duration = mp.get_property_number("duration", 0)
+    state.chapter_marks = false
+    for _, chapter in ipairs(state.chapter_list) do
+        -- one at the very start, often the only one, isn't marked
+        if chapter.time > 0 and (duration <= 0 or chapter.time < duration) then
+            state.chapter_marks = true
+        end
+    end
+end
+
 local function box_layout()
     local box_w, box_h, pad = user_opts.box_width, user_opts.box_height, user_opts.box_padding
 
@@ -807,6 +826,9 @@ local function box_layout()
 
     local posX = math.floor(get_align(user_opts.halign, osc_param.playresx, box_w, 0))
     local posY = math.floor(get_align(user_opts.valign, osc_param.playresy, box_h, 0)) - 30
+    -- without chapter marks, close the gap they would be in; everything above it stays where it is
+    local shrink = state.chapter_marks and 0 or NO_MARKS_SHRINK
+    box_h, posY = box_h - shrink, posY - shrink / 2
     local offX = (box_w - 2 * pad) / 2
     local offY = (box_h - 2 * pad) / 2
 
@@ -846,7 +868,7 @@ local function box_layout()
     end
 
     lo = add_layout("seekbar")
-    lo.geometry = {x = posX, y = posY + offY - 17.5, an = 5, w = offX * 2, h = 5}
+    lo.geometry = {x = posX, y = posY + offY - 17.5 + shrink, an = 5, w = offX * 2, h = 5}
     lo.style = osc_styles.timecodes
     lo.slider.tooltip_style = osc_styles.timePosBar
 
@@ -981,6 +1003,7 @@ local function osc_init()
     end
     ne.eventresponder.mbtn_left_up = function() state.rightTC_trem = not state.rightTC_trem end
 
+    update_chapter_marks()
     box_layout()
     prepare_elements()
 end
